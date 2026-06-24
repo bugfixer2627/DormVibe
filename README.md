@@ -1,4 +1,3 @@
-```md
 # DormVibe 🏠
 
 AI-powered student housing discovery and roommate matching platform designed to help university students find accommodation, roommates, and communities that match their lifestyle, personality, and living preferences.
@@ -105,7 +104,7 @@ Screenshots can be found under: docs/screenshots/
 
 ## Project Structure
 
-
+```
 DormVibe/
 │
 ├── docs/
@@ -121,7 +120,7 @@ DormVibe/
 │   └── assets/
 │
 └── README.md
-
+```
 
 ---
 
@@ -129,8 +128,10 @@ DormVibe/
 
 Additional documentation can be found in:
 
+```
 - docs/architecture/system-overview.md
 - docs/architecture/frontend-architecture.md
+```
 
 Architecture diagrams are included within the architecture folder.
 
@@ -204,9 +205,9 @@ Key improvements were implemented based on feedback collected from 10 active par
 
 Further details can be found in:
 
-
+```
 docs/testing/user-testing.md
-
+```
 
 ---
 
