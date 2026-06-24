@@ -1,326 +1,270 @@
-# DormVibe
+```md
+# DormVibe 🏠
 
-AI-generated 3D dorm-room designer. Pick a style, generate a starter layout, drag furniture around, swap models in place, then export a shopping list with retailer links. See [`_Context/`](_Context/) for the full business + technical spec.
-
-**Status:** Phase 4 (conversion) complete — shopping list, image export, theme toggle, share.
-
----
-
-## Table of contents
-
-1. [Stack](#stack)
-2. [Repo layout](#repo-layout)
-3. [Prerequisites](#prerequisites)
-4. [First-time setup](#first-time-setup)
-5. [Running locally](#running-locally)
-6. [What you can do in the app](#what-you-can-do-in-the-app)
-7. [Running tests](#running-tests)
-8. [Troubleshooting](#troubleshooting)
-9. [Resetting state](#resetting-state)
-10. [Roadmap: Docker support](#roadmap-docker-support)
+AI-powered student housing discovery and roommate matching platform designed to help university students find accommodation, roommates, and communities that match their lifestyle, personality, and living preferences.
 
 ---
 
-## Stack
+## Overview
 
-| Layer | Tech | Notes |
-|---|---|---|
-| Web | React 18 + Vite 5 + TypeScript (strict) | R3F + drei for the 3D editor, TanStack Query, Zustand, react-router |
-| API | FastAPI + Pydantic v2 + SQLAlchemy 2 | Clean-architecture per bounded context |
-| DB | **Postgres 16 + pgvector** | Required. Easiest via Docker Compose |
-| Storage | **Local filesystem** at `/data/storage` in the api container | MinIO swap-in is planned |
-| Jobs | FastAPI `BackgroundTasks` | No Redis/Celery yet |
-| AI | Pluggable `AIProvider` protocol with a deterministic fake fallback | Real Replicate / Qwen wired when keys are present |
-| Vector search | pgvector cosine distance on a 16-dim toy embedding space | Real CLIP/LLM embeddings replace this when the survey ships |
-| Monorepo | pnpm workspaces | `apps/web`, `apps/api`, `packages/shared-types` |
+Finding student accommodation is often based on price, availability, and location alone. Students rarely receive meaningful insights into roommate compatibility, room atmosphere, study habits, or social preferences before making housing decisions.
 
-The fastest path to a working stack is `docker compose up` — see [Running with Docker](#running-with-docker). Native runs require a local Postgres + pgvector install.
+DormVibe addresses this challenge through a personalized recommendation experience that combines preference-based matching, lifestyle analysis, and interactive room exploration.
+
+The project was originally developed during the UNNC Hackathon and later refined as a portfolio project.
 
 ---
 
-## Repo layout
+## Problem Statement
 
-```
+Students frequently encounter:
+
+- Poor roommate compatibility
+- Limited understanding of room environments before booking
+- Generic accommodation recommendations
+- Difficulty finding communities aligned with their interests
+
+DormVibe introduces a more personalized approach by matching students based on lifestyle preferences and generating tailored room recommendations.
+
+---
+
+## Key Features
+
+### User Authentication
+
+Secure user registration and login experience.
+
+### Personal Preference Quiz
+
+Collects lifestyle, study habits, social preferences, and accommodation requirements.
+
+### Room Recommendation Engine
+
+Generates personalized accommodation suggestions based on quiz responses.
+
+### Room DNA Analysis
+
+Visual compatibility analysis that summarizes user preferences and living style.
+
+### Student Dashboard
+
+Allows users to manage profiles and recommendation results.
+
+### Checkout Flow
+
+Simulated booking process for selected accommodation options.
+
+### Responsive Design
+
+Optimized experience across desktop and mobile devices.
+
+### Interactive Visual Components
+
+Enhanced user engagement through animated interfaces and interactive room exploration.
+
+---
+
+## Screenshots
+
+### Landing Page
+
+Screenshots can be found under: docs/screenshots/
+
+---
+
+## Technology Stack
+
+### Frontend
+
+- React
+- TypeScript
+- Vite
+- Tailwind CSS
+- React Router
+
+### Backend
+
+- Express.js
+- Supabase
+
+### State Management
+
+- Zustand
+
+### UI & Animation
+
+- Framer Motion
+- Lucide React
+
+### Visual Components
+
+- React Three Fiber
+- Drei
+
+---
+
+## Project Structure
+
+
 DormVibe/
-├── apps/
-│   ├── web/          # React + Vite SPA
-│   │   └── src/
-│   │       ├── app/             # router, shell, RequireAuth
-│   │       ├── features/        # auth, projects, editor, survey, shopping-list
-│   │       ├── themes/          # CSS-var theme store + toggle
-│   │       └── shared/          # api client, types, ui tokens
-│   └── api/          # FastAPI backend
-│       └── app/
-│           ├── core/            # config, logging, deps
-│           ├── db/              # SQLAlchemy base + session
-│           ├── ai/              # AIProvider protocol + fake/real
-│           └── contexts/        # bounded contexts (clean arch)
-│               ├── identity/    # auth: register/login/refresh/me
-│               ├── projects/    # CRUD + scene edits + recompose
-│               ├── scene/       # SceneGraph + EditOp + reducer + composer
-│               └── catalog/     # in-memory product list (Phase 3 stub)
-├── packages/
-│   └── shared-types/ # TS types mirrored from Pydantic (manual today)
-├── _Context/         # business + technical + agent-plan docs
+│
+├── docs/
+│   ├── architecture/
+│   ├── testing/
+│   └── screenshots/
+│
+├── src/
+│   ├── pages/
+│   ├── components/
+│   ├── store/
+│   ├── services/
+│   └── assets/
+│
 └── README.md
-```
+
 
 ---
 
-## Prerequisites
+## System Architecture
 
-| | Required | Why |
-|---|---|---|
-| Node | ≥ 20 | Vite 5 |
-| pnpm | ≥ 9 | Monorepo |
-| Python | ≥ 3.12 (3.14 works) | FastAPI + Pydantic v2 |
-| Git | Any recent | — |
+Additional documentation can be found in:
 
-Check:
-```bash
-node -v
-pnpm -v
-python --version
-```
+- docs/architecture/system-overview.md
+- docs/architecture/frontend-architecture.md
 
-If `pnpm` is missing: `npm install -g pnpm`.
+Architecture diagrams are included within the architecture folder.
 
 ---
 
-## First-time setup
+## My Contribution
 
-From the repo root:
+### Aditya Agrawal
 
-### 1. Install web dependencies
-```bash
-pnpm install
-```
+Primary responsibilities included:
 
-### 2. Install API dependencies (Python venv)
+- Designing the complete user journey and application flow
+- Creating UI/UX layouts and wireframes in Figma
+- Developing core frontend pages using React and TypeScript
+- Building responsive user interfaces with Tailwind CSS
+- Managing GitHub repository structure and version control
+- Coordinating user testing sessions
+- Iterating designs based on user feedback
 
-**Windows (Git Bash / WSL / PowerShell):**
-```bash
-cd apps/api
-python -m venv .venv
-.venv/Scripts/python.exe -m pip install --upgrade pip
-.venv/Scripts/python.exe -m pip install -e ".[dev]"
-.venv/Scripts/python.exe -m pip install hypothesis        # for property tests
-cd ../..
-```
+### Pages Developed
 
-**macOS / Linux:**
-```bash
-cd apps/api
-python -m venv .venv
-.venv/bin/python -m pip install --upgrade pip
-.venv/bin/python -m pip install -e ".[dev]"
-.venv/bin/python -m pip install hypothesis
-cd ../..
-```
-
-### 3. (Optional) configure environment
-
-The defaults in `apps/web/.env` and `apps/api/.env` work out of the box for local dev. Edit only if you need to wire real AI providers (Replicate, Qwen, etc.). See `.env.example` at the repo root for every variable the project understands.
+- Landing Page
+- Login Page
+- Personal Quiz
+- Room Recommendation
+- Room DNA Analysis
+- Checkout Flow
+- User Profile Dashboard
 
 ---
 
-## Running locally
+## Team Contributions
 
-You need **two terminals**, both run from the repo root.
+### Aditya Agrawal
 
-### Terminal 1 — API (port 8000)
-```bash
-pnpm dev:api
-```
-The API script auto-detects `apps/api/.venv` and uses it — no manual `activate` step needed (it falls back to `python` on your PATH only if the venv doesn't exist yet). Logs end with `Uvicorn running on http://0.0.0.0:8000`. Useful URLs:
+- UI/UX Design
+- User Flow Design
+- Frontend Development
+- Repository Management
+- User Testing
 
-| URL | Purpose |
-|---|---|
-| http://localhost:8000/api/v1/health | Liveness check |
-| http://localhost:8000/docs | Interactive Swagger UI |
-| http://localhost:8000/redoc | Alternate API docs |
+### Team Member B
 
-### Terminal 2 — Web (port 5173)
-```bash
-pnpm dev:web
-```
-Logs end with `Local: http://localhost:5173/`.
+- Backend Development
+- API Integration
+- Recommendation Logic
 
-### Open the app
+### Team Member C
 
-→ **http://localhost:5173**
+- Business Model Development
+- Pitch Preparation
+- Product Ideation
 
-Both servers hot-reload on file change.
+### Additional Team Members
 
----
-
-## What you can do in the app
-
-1. **Register** an account (email + 8+ char password).
-2. (Optional) take the **5-step style survey** — your picks personalize the "✨ Generate" recommendations and item ranking.
-3. **Create a project** (room dimensions in meters).
-4. Click the project name to open the **editor**.
-5. In the right side-panel:
-   - **✨ Generate scene** — pick a style (`cozy`, `minimal`, `study`, `social`) or use your style profile, and fill the room. Locked items are preserved on regenerate.
-   - **Click** an item to select; **drag** to move along the floor.
-   - **⟲ / ⟳ 90°** rotate.
-   - **🔒 Lock** to pin (locked items can't be moved or deleted, and survive regenerate).
-   - **Swap to…** changes the model while preserving the transform.
-   - **🗑 Delete**, **↶ Undo**, **↷ Redo**.
-6. In the editor toolbar:
-   - **📸 Export PNG** — downloads the current 3D view as a PNG.
-   - **🛒 Shopping list** — opens a roll-up of every item in the scene with per-product subtotals, a CNY total, and Taobao "Shop ↗" links. From there you can **🔗 Share** (Web Share API with clipboard fallback) and **🖨 Print** (save as PDF).
-7. Top-right of the shell: **🌙 / ☀️ theme toggle** — switches between the default dorm-purple theme and a light theme. Choice persists in localStorage.
-
-Every edit goes through the same `apply(scene, op) → scene'` reducer on both client and server. The server enforces in-room bounds, lock semantics, and optimistic-concurrency via a `version` field.
+- Market Research
+- Financial Planning
 
 ---
 
-## Running tests
+## User Testing
 
-### Backend (pytest + Hypothesis)
-```bash
-cd apps/api
-.venv/Scripts/python.exe -m pytest -q    # Windows
-# .venv/bin/python -m pytest -q          # macOS/Linux
-```
-Covers: scene-op reducer, layout-solver property test (200 random rooms × items), cross-language fixture corpus.
+DormVibe was evaluated by approximately 20 students and staff members.
 
-### Frontend (Vitest)
-```bash
-pnpm -F web test
-```
-Runs the same fixture corpus through the TypeScript reducer. If the Python and TS reducers ever drift, this fails.
+Key improvements were implemented based on feedback collected from 10 active participants, including:
 
-### Typecheck
-```bash
-pnpm -F web typecheck
-```
+- Improved navigation flow
+- Simplified onboarding process
+- Enhanced room recommendation presentation
+- Better accessibility and usability
 
-### Production build
-```bash
-pnpm -F web build
-```
+Further details can be found in:
+
+
+docs/testing/user-testing.md
+
 
 ---
 
-## Troubleshooting
+## Development Process
 
-| Symptom | Fix |
-|---|---|
-| `pnpm dev:api` fails with `No module named uvicorn` or `python: command not found` | The API deps aren't where the launcher looks. Create the venv per [First-time setup](#first-time-setup); the `dev` script auto-detects `apps/api/.venv` (it only falls back to PATH `python` when no venv exists). |
-| Web shows `error: Failed to fetch` on `/health` | API isn't running, or CORS origin in `apps/api/app/main.py` doesn't include your Vite port |
-| 401 everywhere even after login | Stale token in `localStorage`. DevTools → Application → Local Storage → delete the `dormvibe.auth` key, refresh |
-| 409 `SCENE_VERSION_CONFLICT` | The scene was edited in another tab. Refresh the editor |
-| Editor canvas blank on Safari | Safari ≥ 16 required for WebGL features used by R3F |
-| 📸 Export PNG produces a black image | `preserveDrawingBuffer` requires the canvas to be on-screen when captured. Make sure the editor view is visible; refresh and retry |
-| Theme toggle does nothing | Clear `localStorage` key `dormvibe.theme`. Ensure your browser supports CSS custom properties (every browser since 2017) |
-| Port 8000 / 5173 already in use | Change the port: `pnpm -F api dev -- --port 8001`, or kill the other process |
+The project followed an iterative product development workflow:
 
----
-
-## Resetting state
-
-| What | How |
-|---|---|
-| All users + projects | Stop the API, delete `apps/api/dormvibe.db`, restart |
-| Just your local session | DevTools → Local Storage → delete `dormvibe.auth` |
-| Theme preference | DevTools → Local Storage → delete `dormvibe.theme` |
-| Node deps from a bad lockfile | `rm -rf node_modules apps/*/node_modules pnpm-lock.yaml && pnpm install` |
-| Python venv | `rm -rf apps/api/.venv` and re-run [first-time setup](#first-time-setup) |
+1. Problem Identification
+2. User Research
+3. Wireframing and UI Design
+4. Frontend Development
+5. Backend Integration
+6. User Testing
+7. Product Iteration
+8. Final Presentation
 
 ---
 
-## Running with Docker
+## Awards
 
-Both apps can run in containers as an alternative to `pnpm dev:api` / `pnpm dev:web`. The behavior is identical (same SQLite-backed app), the difference is **you don't need Python or Node installed natively** — only Docker Desktop.
+🏆 UNNC Hackathon 2026 — 2nd Place
 
-### Prerequisites
-- Docker Desktop running (whale icon in tray = "Engine running")
-- ~1.5 GB of free disk for the two images
+🏆 UNNC Hackathon 2026 — Most Valuable Business Idea
 
-### Start the stack
-From the repo root:
-```bash
-docker compose -f infra/docker-compose.yml up --build
+---
+
+## Future Development
+
+Potential future enhancements include:
+
+- AI-powered roommate compatibility scoring
+- Real-time roommate matching
+- Enhanced room visualization
+- Mobile application support
+- Recommendation personalization improvements
+
+---
+
+## Project Status
+
+This repository serves as a portfolio showcase of the DormVibe project and demonstrates frontend development, UI/UX design, system architecture, user testing, and product thinking.
+
+---
+
+## Author
+
+**Aditya Agrawal**
+
+BSc (Hons) Computer Science with Artificial Intelligence  
+University of Nottingham Ningbo China
+
+GitHub: https://github.com/bugfixer2627
+
+LinkedIn: https://linkedin.com/in/aditya-agrawal-316753400
+
+---
+
+## License
+
+Educational and portfolio use only.
 ```
-First run pulls base images and installs deps (~3–5 min). Subsequent runs are seconds because layers are cached.
-
-Once you see `dormvibe-api-1 ... Healthy` and `dormvibe-web-1 ... Started`:
-
-| URL | Same as native |
-|---|---|
-| http://localhost:5173 | Web app |
-| http://localhost:8000/api/v1/health | API liveness |
-| http://localhost:8000/docs | Swagger UI |
-
-The browser still talks to `localhost:5173` and `localhost:8000` — the containers are just where the servers actually live.
-
-### Common commands
-```bash
-# Run in the background
-docker compose -f infra/docker-compose.yml up -d --build
-
-# Tail logs
-docker compose -f infra/docker-compose.yml logs -f
-docker compose -f infra/docker-compose.yml logs -f api    # just the API
-
-# Stop everything (containers + network, keeps the SQLite volume)
-docker compose -f infra/docker-compose.yml down
-
-# Stop AND wipe the database volume (full reset)
-docker compose -f infra/docker-compose.yml down -v
-
-# Rebuild after dependency changes (pyproject.toml or package.json)
-docker compose -f infra/docker-compose.yml build
-
-# Shell into a running container
-docker compose -f infra/docker-compose.yml exec api bash
-docker compose -f infra/docker-compose.yml exec web sh
-
-# Run the test suite inside the api container
-docker compose -f infra/docker-compose.yml exec api pytest -q
-```
-
-### What's where in the containers
-
-| Service | Image | Volumes | Notes |
-|---|---|---|---|
-| `api` | `dormvibe/api:dev` (Python 3.12-slim) | `api_data` → `/data` (SQLite + uploaded files); `apps/api/app` bind-mounted → `/app/app` (hot reload) | Runs `uvicorn --reload` watching `/app/app` |
-| `web` | `dormvibe/web:dev` (Node 22-alpine + pnpm 11) | `apps/web/src`, `public`, `index.html`, `vite.config.ts`, `tsconfig.json` bind-mounted; anonymous volume shadows `node_modules` | Runs `vite --host 0.0.0.0` |
-
-The SQLite database file lives in the named volume `dormvibe_api_data`. It survives `docker compose down` and is wiped only by `docker compose down -v`.
-
-### When to use which
-
-| Situation | Native (`pnpm dev:*`) | Docker (`docker compose up`) |
-|---|---|---|
-| You're actively coding | ✅ Fastest iteration loop | OK — hot reload works, but image rebuilds are needed for dep changes |
-| You don't have Python installed | — | ✅ |
-| New contributor onboarding | Needs Python + Node + pnpm | ✅ Just Docker |
-| CI | — | ✅ Same image as prod |
-| Demoing to someone | — | ✅ "Clone, `docker compose up`, open browser." |
-
-### Docker file layout in this repo
-
-```
-infra/docker-compose.yml      # the orchestration
-apps/api/Dockerfile           # multi-stage Python 3.12 image
-apps/api/.dockerignore
-apps/web/Dockerfile.dev       # Node 22 + pnpm + vite for development
-.dockerignore                 # repo-root context (used by the web build)
-```
-
-### What's running in the stack today
-
-- **`postgres`** — `pgvector/pgvector:pg16`. The `vector` extension is enabled automatically on startup; the catalog of 8 products is seeded into a `products` table with a 16-dim embedding column.
-- **`api`** — FastAPI on port 8000. Waits for Postgres health before starting, creates tables via `Base.metadata.create_all` for now (Alembic comes when schemas start churning).
-- **`web`** — Vite dev server on port 5173 with HMR via bind mount.
-
-### Phase 3+ services to add later
-
-Each is one PR, ordered by need:
-
-1. **`minio`** — S3-compatible object store for GLB files and exported images. Replaces `STORAGE_DIR` with a put_object / presign_get abstraction.
-2. **`redis` + a `worker` service** — only if any AI call exceeds ~30s P95. Replaces FastAPI `BackgroundTasks` with Celery (or `arq`).
-3. **Alembic migrations** — drop `create_all` once schemas stabilize and start needing real version history.
