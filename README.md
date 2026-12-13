@@ -1,5 +1,7 @@
 # DormVibe
 
+[**Open the live demo**](https://dormvibe-nine.vercel.app) · [![CI](https://github.com/bugfixer2627/DormVibe/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/bugfixer2627/DormVibe/actions/workflows/ci.yml)
+
 DormVibe helps students and other users discover their room style, explore furniture arrangements, and personalise an interactive 3D room. It began as a collaborative university hackathon concept about student accommodation and roommates. The current application focuses on room design.
 
 ## Interactive demo
@@ -78,7 +80,7 @@ flowchart LR
 | Backend and storage | FastAPI, Python, SQLAlchemy, SQLite, PostgreSQL, and IndexedDB in the standalone demo |
 | Verification | Vitest, pytest, Playwright Core, Ruff, and mypy |
 
-PostgreSQL and Docker runtime verification await hosted CI.
+GitHub Actions verifies PostgreSQL transactions and the Docker Compose stack.
 
 ## Repository structure
 
@@ -92,7 +94,7 @@ PostgreSQL and Docker runtime verification await hosted CI.
 
 ## Installation
 
-Use Node.js 24 and pnpm 11.4.0 from the repository root. The local verification used Node 24.14.1 and a fresh cache-backed frozen install. Online installation awaits hosted verification.
+Use Node.js 24 and pnpm 11.4.0 from the repository root. GitHub Actions verified the online frozen install and Python 3.12 constrained install. Local verification used Node 24.14.1 and a fresh cache-backed frozen install.
 
 ```sh
 npm install --global pnpm@11.4.0
@@ -134,7 +136,7 @@ Run `pnpm dev:api` and `pnpm dev:web` in separate terminals. Open [the local fro
 
 ## Testing
 
-Local verification passed **117 Vitest tests, 86 pytest tests, and two Chromium browser workflows**. Run the web checks from the repository root.
+GitHub Actions passed **117 Vitest tests, 86 pytest tests, 21 PostgreSQL integration tests, and both Chromium browser workflows**. The workflow also verifies full and production dependency audits, redacted Gitleaks scans, and Docker Compose startup and project persistence. Run the web checks from the repository root.
 
 ```sh
 pnpm -F web typecheck
@@ -144,7 +146,7 @@ pnpm -F web exec vite build --mode demo
 node apps/web/e2e/check-artifact.mjs
 ```
 
-With the Python virtual environment active, run `python -m ruff check app tests scripts`, `python -m mypy app`, and `python -m pytest -q` from `apps/api`. The QA guide gives the exact browser, advisory, PostgreSQL, and Compose commands and records which checks still await hosted execution. [Quality assurance](docs/architecture/quality-assurance.md)
+With the Python virtual environment active, run `python -m ruff check app tests scripts`, `python -m mypy app`, and `python -m pytest -q` from `apps/api`. The QA guide gives the exact browser, advisory, PostgreSQL, and Compose commands. [Quality assurance](docs/architecture/quality-assurance.md)
 
 ## Contributions and project origin
 
@@ -156,7 +158,7 @@ DormVibe started as a five-person university hackathon team project. Aditya Agra
 - Furniture geometry is approximate. The editor does not validate physical attachment, structural support, or installation safety.
 - Catalogue prices are estimates. Retailer search is an optional external action.
 - Live concept generation is disabled by default. The static demo has no live generation or account synchronisation.
-- Current browser evidence comes from desktop Chromium and emulated mobile input. Physical mobile devices, Firefox, and WebKit remain unverified. Hosted installation, registry audits, Gitleaks, PostgreSQL, and Docker remain pending.
+- Browser verification covers Chromium on desktop and emulated mobile input. Physical mobile devices, Firefox, and WebKit remain unverified.
 
 ## Licence
 

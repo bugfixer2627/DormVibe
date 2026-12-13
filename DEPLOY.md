@@ -1,6 +1,6 @@
 # Standalone demo deployment
 
-The portfolio deployment target is the keyless, browser-local demo. The repository is prepared for a future static Vercel deployment. Local verification and permission review precede publication.
+The public portfolio deployment serves the keyless, browser-local demo from `main`. [Open the live demo](https://dormvibe-nine.vercel.app)
 
 ## Vercel project configuration
 
@@ -22,4 +22,4 @@ The normal production build emits `apps/web/dist/` for use with FastAPI. Keep th
 
 Use the [local installation instructions](README.md#installation), then run the standalone build, artifact checker, and demo Chromium workflow described in the [QA guide](docs/architecture/quality-assurance.md#browser-workflows). Serve only `apps/web/dist-demo/`. Verify the hash route and a refresh. The offline flow uses browser storage and bundled fixtures. The API, generated-image routes, account services, provider credentials, and a public database are unnecessary for deployment.
 
-The Vercel settings were prepared locally. Online installation and the hosted build remain pending. After publication approval, verify the produced asset inventory and demo network activity on the hosted preview before making it public.
+Production verification covered the online frozen install, the static artifact inventory, and anonymous browser interactions on the public domain. Preview deployments retain Vercel Authentication.

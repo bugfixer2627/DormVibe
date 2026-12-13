@@ -9,4 +9,4 @@ SQLite is the native development and local test default. Its JSON and `UPDATE â€
 
 Catalogue embeddings are stored as JSON text and ranked by cosine similarity in Python. The vector extension supports vector-typed style profile data on PostgreSQL. Development startup uses SQLAlchemy `create_all` and a small compatibility patch for older catalogue columns.
 
-SQLite behaviour has local runtime evidence. PostgreSQL transaction and compatibility coverage awaits the hosted service job. [Quality assurance](../architecture/quality-assurance.md#postgresql-integration)
+SQLite behaviour has local runtime evidence. Hosted CI verifies PostgreSQL transactions and compatibility against a disposable PostgreSQL 16 service. [Quality assurance](../architecture/quality-assurance.md#postgresql-integration)

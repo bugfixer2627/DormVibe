@@ -55,7 +55,7 @@ python -m venv /tmp/dormvibe-audit
 /tmp/dormvibe-audit/bin/python -m pip_audit --no-deps --disable-pip --strict -r apps/api/constraints-py312.txt
 ```
 
-On Windows, create the audit environment in an isolated path and call its `Scripts/python.exe` for the last two commands. The official registry audits await hosted execution. The independent npm OSV and PyPI advisory checks have local results. The [CI workflow](../../.github/workflows/ci.yml) also runs a mandatory checksum-verified, redacted Gitleaks scan of the source and reachable history.
+On Windows, create the audit environment in an isolated path and call its `Scripts/python.exe` for the last two commands. The official npm registry audits and the independent OSV and PyPI checks passed in hosted CI. The [CI workflow](../../.github/workflows/ci.yml) also runs checksum-verified, redacted Gitleaks scans of the source and reachable history.
 
 ## PostgreSQL integration
 
@@ -66,7 +66,7 @@ python -m pytest -q tests/postgres_integration.py tests/test_scene_persistence.p
   tests/test_recompose_endpoint.py tests/test_auth_refresh.py
 ```
 
-The job checks startup, catalogue, guest and registered accounts, existing database representation, refresh rollback, and exactly one accepted write for each of three controlled scene races. Local PostgreSQL runtime verification remains pending.
+The hosted job passed 21 checks covering startup, catalogue, guest and registered accounts, existing database representation, refresh rollback, and exactly one accepted write for each of three controlled scene races.
 
 ## Docker smoke
 
@@ -80,4 +80,4 @@ docker compose -p dormvibe-qa -f infra/docker-compose.yml exec -T api sh -ec 'te
 docker compose -p dormvibe-qa -f infra/docker-compose.yml down --volumes --remove-orphans
 ```
 
-The [hosted smoke job](../../.github/workflows/ci.yml) also creates and retrieves a synthetic guest project. The teardown removes the disposable test project's resources. Docker build and runtime verification await that job.
+The [hosted smoke job](../../.github/workflows/ci.yml) passed clean builds, service health checks, loopback binding and provider checks, and synthetic guest project creation and retrieval. The teardown removes the disposable test project's resources.
