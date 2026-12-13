@@ -12,6 +12,7 @@ import { describe, expect, it } from "vitest";
 import type { EditOp, Scene, SceneItem } from "@/shared/types";
 
 import { applyAll } from "./applyOp";
+import { testCatalog } from "./sceneFixtures";
 
 const CATALOG_IDS = ["sofa-mauve", "sofa-teal", "bed-single", "desk-oak", "rug-round"];
 
@@ -80,7 +81,7 @@ describe("SWAP idempotency", () => {
         itemId: "i0",
         newCatalogId: c,
       }));
-      const out = applyAll(scene, ops);
+      const out = applyAll(scene, ops, testCatalog);
 
       const swapped = out.items.find((it) => it.id === "i0")!;
       expect(swapped.catalogId).toBe(chain[chain.length - 1]);

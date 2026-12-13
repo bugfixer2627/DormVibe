@@ -1,23 +1,12 @@
-/**
- * Editor scene store.
- *
- * Optimistic-first: every op is applied locally via `applyOp` immediately, then
- * sent to the API in order. On server reject, we reload the canonical scene.
- *
- * The undo/redo stacks hold past/future *scenes* — replaying ops would require
- * inverses, which is more work than is needed for an MVP.
- *
- * Vertical position is part of `item.position.y` (persisted), not a separate
- * client-only overlay — see the Raise/Lower handlers in SidePanel, which dispatch
- * MOVE_ITEM.
- */
-
 import { create } from "zustand";
 
-import { api } from "@/shared/api";
-import type { EditOp, Scene } from "@/shared/types";
+import { ApiError } from "@/shared/ApiError";
+import type { WorkspaceService } from "@/shared/workspace";
+import { workspaceDefault } from "@/shared/workspaceDefault";
+import type { CatalogProduct, EditOp, Scene } from "@/shared/types";
 
-import { applyOp, SceneOpError } from "../ops/applyOp";
+import { applyOp } from "../ops/applyOp";
+import type { Dimensions } from "../ops/geometry";
 
 type State = {
   projectId: string | null;
@@ -26,155 +15,166 @@ type State = {
   future: Scene[];
   selectedId: string | null;
   saving: boolean;
+  status: "idle" | "saved" | "failed" | "conflict";
+  needsReload: boolean;
   lastError: string | null;
   lastWarnings: string[];
-
-  load: (projectId: string, scene: Scene) => void;
+  load: (projectId: string, scene: Scene, products: readonly CatalogProduct[], service?: WorkspaceService) => void;
   select: (id: string | null) => void;
   dispatch: (op: EditOp) => Promise<void>;
   recompose: (args: { style?: string; profileId?: string | null }) => Promise<void>;
   undo: () => Promise<void>;
   redo: () => Promise<void>;
+  recover: () => Promise<void>;
   reset: () => void;
 };
 
-const MAX_HISTORY = 50;
+type Context = { service: WorkspaceService; projectId: string; scene: Scene; past: Scene[]; future: Scene[] };
+type SavedScene = { scene: Scene; warnings?: string[] };
 
-function trimHistory(arr: Scene[]): Scene[] {
-  return arr.length > MAX_HISTORY ? arr.slice(arr.length - MAX_HISTORY) : arr;
-}
-
-export const useSceneStore = create<State>((set, get) => ({
+const empty = {
   projectId: null,
   scene: null,
   past: [],
   future: [],
   selectedId: null,
   saving: false,
+  status: "idle",
+  needsReload: false,
   lastError: null,
   lastWarnings: [],
+} satisfies Partial<State>;
 
-  load: (projectId, scene) =>
-    set({
-      projectId,
-      scene,
-      past: [],
-      future: [],
-      selectedId: null,
-      lastError: null,
-      lastWarnings: [],
-    }),
+function retainedSelection(scene: Scene, id: string | null) {
+  return scene.items.some((item) => item.id === id) ? id : null;
+}
 
-  select: (id) => set({ selectedId: id }),
+function message(error: unknown) {
+  return error instanceof Error ? error.message : "The room could not be saved.";
+}
 
-  dispatch: async (op) => {
-    const { scene, projectId } = get();
-    if (!scene || !projectId) return;
+export const useSceneStore = create<State>((set, get) => {
+  // A new load invalidates callbacks even if the user returns to the same project.
+  let loadRevision = 0;
+  let service = workspaceDefault;
+  let catalog: ReadonlyMap<string, Dimensions> = new Map();
+  const pendingProjects = new Set<string>();
 
-    let next: Scene;
+  async function reload(projectId: string, revision: number) {
     try {
-      next = applyOp(scene, op);
-    } catch (e) {
-      const msg = e instanceof SceneOpError ? `${e.code}: ${e.message}` : String(e);
-      set({ lastError: msg });
-      return;
-    }
-
-    set({
-      past: trimHistory([...get().past, scene]),
-      future: [],
-      scene: next,
-      lastError: null,
-      saving: true,
-    });
-
-    try {
-      const updated = await api.projects.applyEdits(projectId, scene.version, [op]);
-      // Sync to the server's authoritative version number.
-      set({ scene: updated.scene, saving: false });
-    } catch (e) {
-      // Roll back local state; the user can retry.
+      const { scene } = await service.projects.get(projectId);
+      if (revision !== loadRevision) return;
       set({
-        scene,
-        past: get().past.slice(0, -1),
-        saving: false,
-        lastError: e instanceof Error ? e.message : String(e),
+        scene, past: [], future: [], lastWarnings: [], needsReload: false,
+        selectedId: retainedSelection(scene, get().selectedId),
+      });
+    } catch {
+      if (revision === loadRevision) set({
+        needsReload: true, lastError: "Could not reload the latest room. Try reloading again.",
       });
     }
-  },
+  }
 
-  recompose: async (args) => {
-    const { scene, projectId } = get();
-    if (!scene || !projectId) return;
-    set({
-      past: trimHistory([...get().past, scene]),
-      future: [],
-      saving: true,
-      lastError: null,
-      lastWarnings: [],
-    });
+  async function persist(
+    work: (context: Context) => Promise<SavedScene>,
+    history: (context: Context) => Pick<State, "past" | "future">,
+  ) {
+    const state = get();
+    if (state.saving || state.needsReload || !state.scene || !state.projectId ||
+        pendingProjects.has(state.projectId)) return;
+    const context: Context = {
+      service, scene: state.scene, projectId: state.projectId, past: state.past, future: state.future,
+    };
+    const revision = loadRevision;
+    pendingProjects.add(context.projectId);
+    set({ saving: true, lastError: null });
     try {
-      const res = await api.projects.recompose(projectId, args);
+      const result = await work(context);
+      if (revision !== loadRevision) return;
       set({
-        scene: res.project.scene,
-        selectedId: null,
-        saving: false,
-        lastWarnings: res.warnings ?? [],
+        ...history(context),
+        scene: result.scene,
+        selectedId: retainedSelection(result.scene, get().selectedId),
+        lastWarnings: result.warnings ?? [],
+        status: "saved",
       });
-    } catch (e) {
-      set({
-        past: get().past.slice(0, -1),
-        saving: false,
-        lastError: e instanceof Error ? e.message : String(e),
-      });
+    } catch (error) {
+      if (revision !== loadRevision) return;
+      if (error instanceof ApiError && error.status === 409) {
+        set({ status: "conflict", needsReload: true });
+        await reload(context.projectId, revision);
+      } else {
+        set({ status: "failed", lastError: message(error) });
+      }
+    } finally {
+      pendingProjects.delete(context.projectId);
+      if (revision === loadRevision) {
+        set({ saving: false });
+      } else if (get().projectId === context.projectId) {
+        const activeRevision = loadRevision;
+        await reload(context.projectId, activeRevision);
+        if (activeRevision === loadRevision) set({ saving: false });
+      }
     }
-  },
+  }
 
-  undo: async () => {
-    const { past, scene, projectId } = get();
-    if (!projectId || !scene || past.length === 0) return;
-    const prev = past[past.length - 1]!;
-    set({
-      past: past.slice(0, -1),
-      future: [scene, ...get().future],
-      scene: prev,
-      saving: true,
-    });
-    try {
-      const updated = await api.projects.updateScene(projectId, prev);
-      set({ scene: updated.scene, saving: false });
-    } catch (e) {
-      set({ saving: false, lastError: e instanceof Error ? e.message : String(e) });
-    }
-  },
+  function pushHistory({ past, scene }: Context) {
+    return { past: [...past, scene].slice(-50), future: [] };
+  }
 
-  redo: async () => {
-    const { future, scene, projectId } = get();
-    if (!projectId || !scene || future.length === 0) return;
-    const next = future[0]!;
-    set({
-      past: trimHistory([...get().past, scene]),
-      future: future.slice(1),
-      scene: next,
-      saving: true,
-    });
-    try {
-      const updated = await api.projects.updateScene(projectId, next);
-      set({ scene: updated.scene, saving: false });
-    } catch (e) {
-      set({ saving: false, lastError: e instanceof Error ? e.message : String(e) });
-    }
-  },
-
-  reset: () =>
-    set({
-      projectId: null,
-      scene: null,
-      past: [],
-      future: [],
-      selectedId: null,
-      saving: false,
-      lastError: null,
-      lastWarnings: [],
-    }),
-}));
+  return {
+    ...empty,
+    load: (projectId, scene, products, workspace = workspaceDefault) => {
+      service = workspace;
+      loadRevision += 1;
+      catalog = new Map(products.map((product) => [product.id, product]));
+      set({ ...empty, projectId, scene, saving: pendingProjects.has(projectId) });
+    },
+    select: (selectedId) => set({ selectedId }),
+    dispatch: (op) => persist(
+      ({ projectId, scene, service }) => {
+        applyOp(scene, op, catalog);
+        return service.projects.applyEdits(projectId, scene.version, [op]);
+      },
+      pushHistory,
+    ),
+    recompose: (args) => persist(
+      async ({ projectId, scene, service }) => {
+        if (!service.projects.recompose) throw new Error("Demo rooms use precomputed starter layouts.");
+        const { project, warnings } = await service.projects.recompose(projectId, scene.version, args);
+        return { scene: project.scene, warnings };
+      },
+      pushHistory,
+    ),
+    undo: async () => {
+      if (!get().past.length) return;
+      await persist(
+        ({ projectId, scene, past, service }) => service.projects.updateScene(projectId, scene.version, past[past.length - 1]!),
+        ({ past, scene, future }) => ({ past: past.slice(0, -1), future: [scene, ...future] }),
+      );
+    },
+    redo: async () => {
+      if (!get().future.length) return;
+      await persist(
+        ({ projectId, scene, future, service }) => service.projects.updateScene(projectId, scene.version, future[0]!),
+        (context) => ({ ...pushHistory(context), future: context.future.slice(1) }),
+      );
+    },
+    recover: async () => {
+      const { projectId, saving, needsReload } = get();
+      if (!projectId || saving || !needsReload) return;
+      const revision = loadRevision;
+      set({ saving: true, lastError: null });
+      try {
+        await reload(projectId, revision);
+      } finally {
+        if (revision === loadRevision) set({ saving: false });
+      }
+    },
+    reset: () => {
+      loadRevision += 1;
+      catalog = new Map();
+      set(empty);
+    },
+  };
+});

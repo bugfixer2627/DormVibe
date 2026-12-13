@@ -1,0 +1,28 @@
+{
+  "catalog": {
+    "sofa-mauve": {"widthM":1.6,"depthM":0.8,"heightM":0.8},
+    "sofa-teal": {"widthM":1.6,"depthM":0.8,"heightM":0.8},
+    "bed-single": {"widthM":1,"depthM":2,"heightM":0.5},
+    "desk-oak": {"widthM":1.4,"depthM":0.6,"heightM":0.75},
+    "rug-round": {"widthM":1.5,"depthM":1.5,"heightM":0.02},
+    "sofa-grey": {"widthM":2.2,"depthM":0.9,"heightM":0.8}
+  },
+  "initial": {"schemaVersion":1,"room":{"widthM":4,"depthM":4,"heightM":2.5},"items":[{"id":"a","catalogId":"sofa-mauve","name":"Sofa","position":{"x":0,"y":0,"z":0},"rotationYRad":0,"scale":1,"locked":false}],"version":10},
+  "cases": [
+    {"name":"rotated scaled item stays within projected boundary","patch":{"rotationYRad":0.7853981633974483,"scale":2},"ops":[{"op":"MOVE_ITEM","itemId":"a","to":{"x":0.2,"y":0.5,"z":0.2}}],"item":{"position":{"x":0.2,"y":0.5,"z":0.2},"rotationYRad":0.7853981633974483,"scale":2}},
+    {"name":"center fits while rotated and scaled footprint crosses wall","patch":{"rotationYRad":0.7853981633974483,"scale":2},"ops":[{"op":"MOVE_ITEM","itemId":"a","to":{"x":0.31,"y":0,"z":0}}],"error":"ItemOutsideRoom"},
+    {"name":"rotate crosses side wall","patch":{"position":{"x":1.55,"y":0,"z":0},"rotationYRad":1.5707963267948966},"ops":[{"op":"ROTATE_ITEM","itemId":"a","rotationYRad":0}],"error":"ItemOutsideRoom"},
+    {"name":"raise would put top through ceiling","patch":{"scale":2},"ops":[{"op":"MOVE_ITEM","itemId":"a","to":{"x":0,"y":1,"z":0}}],"error":"ItemOutsideRoom"},
+    {"name":"cannot lower below floor","ops":[{"op":"MOVE_ITEM","itemId":"a","to":{"x":0,"y":-0.1,"z":0}}],"error":"ItemOutsideRoom"},
+    {"name":"same-size replacement preserves transform","patch":{"position":{"x":1.2,"y":0.3,"z":0}},"ops":[{"op":"SWAP_ITEM","itemId":"a","newCatalogId":"sofa-teal"}],"item":{"catalogId":"sofa-teal","position":{"x":1.2,"y":0.3,"z":0}}},
+    {"name":"wider replacement crosses wall","patch":{"position":{"x":1.2,"y":0,"z":0}},"ops":[{"op":"SWAP_ITEM","itemId":"a","newCatalogId":"sofa-grey"}],"error":"ItemOutsideRoom"},
+    {"name":"unknown product on replacement","ops":[{"op":"SWAP_ITEM","itemId":"a","newCatalogId":"missing"}],"error":"UnknownProduct"},
+    {"name":"unknown product on add","ops":[{"op":"ADD_ITEM","item":{"id":"rug","catalogId":"missing","name":"Rug","position":{"x":0,"y":0,"z":0},"scale":1,"rotationYRad":0,"locked":false}}],"error":"UnknownProduct"},
+    {"name":"manual rug overlap is supported","ops":[{"op":"ADD_ITEM","item":{"id":"rug","catalogId":"rug-round","name":"Rug","position":{"x":0,"y":0,"z":0},"scale":1,"rotationYRad":0,"locked":false}}],"item":{"catalogId":"sofa-mauve"},"itemCount":2},
+    {"name":"locked furniture cannot move","patch":{"locked":true},"ops":[{"op":"MOVE_ITEM","itemId":"a","to":{"x":0.5,"y":0,"z":0}}],"error":"ItemLocked"},
+    {"name":"locked furniture cannot rotate","patch":{"locked":true},"ops":[{"op":"ROTATE_ITEM","itemId":"a","rotationYRad":1.5707963267948966}],"error":"ItemLocked"},
+    {"name":"locked furniture cannot be replaced","patch":{"locked":true},"ops":[{"op":"SWAP_ITEM","itemId":"a","newCatalogId":"sofa-teal"}],"error":"ItemLocked"},
+    {"name":"locked furniture cannot be deleted","patch":{"locked":true},"ops":[{"op":"DELETE_ITEM","itemId":"a"}],"error":"ItemLocked"},
+    {"name":"explicit unlock permits later edit","patch":{"locked":true},"ops":[{"op":"LOCK_ITEM","itemId":"a","locked":false},{"op":"ROTATE_ITEM","itemId":"a","rotationYRad":1.5707963267948966}],"item":{"locked":false,"rotationYRad":1.5707963267948966}}
+  ]
+}

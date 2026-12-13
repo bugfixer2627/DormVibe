@@ -1,5 +1,5 @@
-// Mirrors apps/api/app/contexts/scene/domain/scene_graph.py
-// In Phase 2 this becomes generated from OpenAPI.
+// Mirrors apps/api/app/contexts/scene/domain/scene_graph.py.
+// Shared fixtures exercise the TypeScript and Python reducers.
 
 export type Vec3 = { x: number; y: number; z: number };
 

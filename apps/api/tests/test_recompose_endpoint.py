@@ -7,6 +7,8 @@ via the FastAPI test client.
 
 from __future__ import annotations
 
+from math import cos, sin
+
 from fastapi.testclient import TestClient
 
 from .conftest import auth_headers
@@ -63,7 +65,7 @@ def test_recompose_preserves_locked_item_position(test_app_client: TestClient) -
     r = test_app_client.post(
         f"/api/v1/projects/{pid}/scene/recompose",
         headers=h,
-        json={"style": "cozy", "preserveLocked": True},
+        json={"expectedVersion": prior_version, "style": "cozy", "preserveLocked": True},
     )
     assert r.status_code == 200, r.text
     scene = r.json()["project"]["scene"]
@@ -77,21 +79,18 @@ def test_recompose_preserves_locked_item_position(test_app_client: TestClient) -
     assert scene["version"] == prior_version + 1
 
 
-def test_recompose_can_opt_out_of_preserve(test_app_client: TestClient) -> None:
+def test_recompose_cannot_discard_locked_furniture(test_app_client: TestClient) -> None:
     h = auth_headers(test_app_client)
     pid = _create_project(test_app_client, h)
-    _seed_scene_with_locked_rug(test_app_client, h, pid)
+    seeded = _seed_scene_with_locked_rug(test_app_client, h, pid)
 
     r = test_app_client.post(
         f"/api/v1/projects/{pid}/scene/recompose",
         headers=h,
-        json={"style": "cozy", "preserveLocked": False},
+        json={"expectedVersion": seeded["version"], "style": "cozy", "preserveLocked": False},
     )
-    assert r.status_code == 200
-    scene = r.json()["project"]["scene"]
-    assert not any(it["id"] == "rug-1" for it in scene["items"]), (
-        "with preserveLocked=false the locked item's id should be replaced"
-    )
+    assert r.status_code == 400
+    assert test_app_client.get(f"/api/v1/projects/{pid}", headers=h).json()["scene"] == seeded
 
 
 def test_recompose_rejects_other_users(test_app_client: TestClient) -> None:
@@ -101,7 +100,7 @@ def test_recompose_rejects_other_users(test_app_client: TestClient) -> None:
     r = test_app_client.post(
         f"/api/v1/projects/{pid}/scene/recompose",
         headers=intruder,
-        json={"style": "cozy"},
+        json={"expectedVersion": 1, "style": "cozy"},
     )
     assert r.status_code == 403
 
@@ -112,7 +111,7 @@ def test_recompose_404_for_unknown_profile(test_app_client: TestClient) -> None:
     r = test_app_client.post(
         f"/api/v1/projects/{pid}/scene/recompose",
         headers=h,
-        json={"profileId": "nope-does-not-exist"},
+        json={"expectedVersion": 1, "profileId": "nope-does-not-exist"},
     )
     assert r.status_code == 404
 
@@ -121,12 +120,12 @@ def test_recompose_new_items_do_not_overlap_locked(test_app_client: TestClient) 
     """The solver must route new items around the reserved area of locked ones."""
     h = auth_headers(test_app_client)
     pid = _create_project(test_app_client, h)
-    _seed_scene_with_locked_rug(test_app_client, h, pid)
+    seeded = _seed_scene_with_locked_rug(test_app_client, h, pid)
 
     r = test_app_client.post(
         f"/api/v1/projects/{pid}/scene/recompose",
         headers=h,
-        json={"style": "cozy", "preserveLocked": True},
+        json={"expectedVersion": seeded["version"], "style": "cozy", "preserveLocked": True},
     )
     assert r.status_code == 200
     scene = r.json()["project"]["scene"]
@@ -138,17 +137,20 @@ def test_recompose_new_items_do_not_overlap_locked(test_app_client: TestClient) 
     for it in scene["items"]:
         if it["id"] == "rug-1":
             continue
-        # AABB overlap test using catalog dims (web's not aware of rotation here;
-        # solver's spec is that the rug area is reserved verbatim).
+        # Check the actual rotated footprint against the reserved rug.
         cat = it["catalogId"]
         # Map catalog id to footprint via the in-process CATALOG tuple.
         from app.contexts.catalog.domain.product import find_by_id
         prod = find_by_id(cat)
         assert prod is not None
         ix, iz = it["position"]["x"], it["position"]["z"]
+        angle = it["rotationYRad"]
+        c, s = abs(cos(angle)), abs(sin(angle))
+        width = (prod.width_m * c + prod.depth_m * s) * it["scale"]
+        depth = (prod.width_m * s + prod.depth_m * c) * it["scale"]
         # Conservative: shrink rug box a hair to absorb solver's 1e-6 epsilon.
-        overlap_x = abs(ix - rug_x) * 2 < (prod.width_m + rug_w) - 1e-3
-        overlap_z = abs(iz - rug_z) * 2 < (prod.depth_m + rug_d) - 1e-3
+        overlap_x = abs(ix - rug_x) * 2 < (width + rug_w) - 1e-3
+        overlap_z = abs(iz - rug_z) * 2 < (depth + rug_d) - 1e-3
         assert not (overlap_x and overlap_z), (
             f"item {it['id']} ({cat}) at ({ix},{iz}) overlaps locked rug"
         )
@@ -166,9 +168,44 @@ def test_recompose_warns_when_room_too_small(test_app_client: TestClient) -> Non
     pid = r.json()["id"]
 
     r = test_app_client.post(
-        f"/api/v1/projects/{pid}/scene/recompose", headers=h, json={"style": "cozy"}
+        f"/api/v1/projects/{pid}/scene/recompose", headers=h,
+        json={"expectedVersion": 1, "style": "cozy"},
     )
     assert r.status_code == 200, r.text
     body = r.json()
     assert isinstance(body["warnings"], list)
     assert any("too small" in w for w in body["warnings"]), body["warnings"]
+
+
+def test_recompose_omits_attachment_products_but_preserves_locked_placement(
+    test_app_client: TestClient,
+) -> None:
+    headers = auth_headers(test_app_client)
+    project_id = _create_project(test_app_client, headers)
+    project = f"/api/v1/projects/{project_id}"
+    lamp = {
+        "id": "lamp-by-hand",
+        "catalogId": "desk-lamp",
+        "name": "Desk Lamp",
+        "position": {"x": 0, "y": 0.75, "z": 0},
+        "rotationYRad": 0,
+        "scale": 1,
+        "locked": True,
+    }
+    seeded = test_app_client.post(
+        f"{project}/scene/edits",
+        headers=headers,
+        json={"expectedVersion": 1, "ops": [{"op": "ADD_ITEM", "item": lamp}]},
+    )
+    assert seeded.status_code == 200, seeded.text
+    response = test_app_client.post(
+        f"{project}/scene/recompose",
+        headers=headers,
+        json={"expectedVersion": 2, "style": "cozy"},
+    )
+    assert response.status_code == 200, response.text
+    items = response.json()["project"]["scene"]["items"]
+    assert next(item for item in items if item["id"] == lamp["id"]) == lamp
+    automatically_placed = {item["catalogId"] for item in items if item["id"] != lamp["id"]}
+    assert "lamp-floor" in automatically_placed
+    assert automatically_placed.isdisjoint({"desk-lamp", "pendant-light"})

@@ -1,3 +1,4 @@
+import { ApiError } from "./ApiError";
 import { useAuthStore } from "@/features/auth/store";
 import type {
   AuthResponse,
@@ -16,29 +17,22 @@ import type {
 
 const BASE = import.meta.env.VITE_API_BASE_URL ?? "http://localhost:8000/api/v1";
 
-class ApiError extends Error {
-  status: number;
-  detail: unknown;
-  constructor(status: number, detail: unknown) {
-    super(typeof detail === "string" ? detail : `HTTP ${status}`);
-    this.status = status;
-    this.detail = detail;
-  }
-}
+
 
 /**
  * In-flight refresh promise, so a burst of 401s only triggers one /auth/refresh
  * round-trip. All callers await the same promise and then retry with the new
  * access token.
  */
-let refreshInFlight: Promise<TokenPair | null> | null = null;
+let refreshInFlight: { token: string; promise: Promise<TokenPair | null> } | null = null;
 
 async function refreshTokens(): Promise<TokenPair | null> {
-  if (refreshInFlight) return refreshInFlight;
   const refreshToken = useAuthStore.getState().tokens?.refreshToken;
   if (!refreshToken) return null;
+  if (refreshInFlight?.token === refreshToken) return refreshInFlight.promise;
 
-  refreshInFlight = (async () => {
+  const current = () => useAuthStore.getState().tokens?.refreshToken === refreshToken;
+  const pending = { token: refreshToken, promise: (async () => {
     try {
       const res = await fetch(`${BASE}/auth/refresh`, {
         method: "POST",
@@ -46,18 +40,27 @@ async function refreshTokens(): Promise<TokenPair | null> {
         body: JSON.stringify({ refreshToken }),
       });
       if (!res.ok) {
-        // Refresh token itself is bad/expired — sign out.
-        useAuthStore.getState().clear();
-        return null;
+        if (res.status === 401 || res.status === 403) {
+          if (current()) useAuthStore.getState().clear();
+          return null;
+        }
+        throw new Error("Temporary refresh failure");
       }
-      const tokens = (await res.json()) as TokenPair;
+      const tokens: TokenPair = await res.json();
+      if (!tokens?.accessToken || !tokens.refreshToken) throw new Error("Invalid refresh response");
+      if (!current()) return null;
       useAuthStore.getState().setTokens(tokens);
       return tokens;
-    } finally {
-      refreshInFlight = null;
+    } catch {
+      throw new ApiError(503, "Session refresh is temporarily unavailable. Try again.");
     }
-  })();
-  return refreshInFlight;
+  })() };
+  refreshInFlight = pending;
+  try {
+    return await pending.promise;
+  } finally {
+    if (refreshInFlight === pending) refreshInFlight = null;
+  }
 }
 
 async function rawFetch(
@@ -76,25 +79,40 @@ async function rawFetch(
 async function request<T>(
   path: string,
   init: RequestInit = {},
-  { auth = true }: { auth?: boolean } = {},
+  { auth = true, read }: { auth?: boolean; read?: (response: Response) => Promise<T> } = {},
 ): Promise<T> {
-  const token = auth ? useAuthStore.getState().tokens?.accessToken : undefined;
-  let res = await rawFetch(path, init, token);
+  const session = useAuthStore.getState();
+  let credentials = auth ? session.tokens : null;
+  let res = await rawFetch(path, init, credentials?.accessToken);
 
   // If we get a 401 on an authed request, try one silent refresh + retry.
-  if (auth && res.status === 401 && useAuthStore.getState().tokens?.refreshToken) {
-    const fresh = await refreshTokens();
+  if (auth && res.status === 401 && useAuthStore.getState().tokens?.refreshToken &&
+      useAuthStore.getState().user?.id === session.user?.id) {
+    const active = useAuthStore.getState().tokens;
+    const fresh = active?.refreshToken !== credentials?.refreshToken ? active : await refreshTokens();
     if (fresh) {
-      res = await rawFetch(path, init, fresh.accessToken);
+      credentials = fresh;
+      res = await rawFetch(path, init, credentials.accessToken);
     }
   }
 
+  if (res.ok && read) return read(res);
   if (res.status === 204) return undefined as T;
   const text = await res.text();
-  const body: unknown = text ? JSON.parse(text) : undefined;
+  let body: unknown;
+  if (text) {
+    try {
+      body = JSON.parse(text);
+    } catch {
+      if (res.ok) throw new ApiError(res.status, "Invalid API response");
+    }
+  }
   if (!res.ok) {
     // If still 401 after refresh, the session is dead. Clear it.
-    if (auth && res.status === 401) useAuthStore.getState().clear();
+    if (auth && res.status === 401 && credentials &&
+        useAuthStore.getState().tokens?.refreshToken === credentials.refreshToken) {
+      useAuthStore.getState().clear();
+    }
     const detail =
       body && typeof body === "object" && "detail" in body
         ? (body as { detail: unknown }).detail
@@ -147,10 +165,10 @@ export const api = {
         body: JSON.stringify(input),
       }),
     get: (id: string) => request<Project>(`/projects/${id}`),
-    updateScene: (id: string, scene: Scene) =>
+    updateScene: (id: string, expectedVersion: number, scene: Scene) =>
       request<Project>(`/projects/${id}/scene`, {
         method: "PUT",
-        body: JSON.stringify({ scene }),
+        body: JSON.stringify({ expectedVersion, scene }),
       }),
     remove: (id: string) =>
       request<void>(`/projects/${id}`, { method: "DELETE" }),
@@ -161,11 +179,13 @@ export const api = {
       }),
     recompose: (
       id: string,
+      expectedVersion: number,
       args: { style?: string; profileId?: string | null; preserveLocked?: boolean },
     ) =>
       request<RecomposeResponse>(`/projects/${id}/scene/recompose`, {
         method: "POST",
         body: JSON.stringify({
+          expectedVersion,
           style: args.style ?? "cozy",
           profileId: args.profileId ?? null,
           preserveLocked: args.preserveLocked ?? true,
@@ -200,8 +220,8 @@ export const api = {
       interests: string[];
       origin: string;
       roomDna: string;
-    }): Promise<{ success: boolean; imageUrl: string; promptUsed: string }> => {
-      const res = await request<{ success: boolean; image_url: string; prompt_used: string }>(
+    }): Promise<{ success: boolean; imageUrl: string }> => {
+      const res = await request<{ success: boolean; image_url: string }>(
         "/transform-room",
         {
           method: "POST",
@@ -216,8 +236,10 @@ export const api = {
           }),
         },
       );
-      return { success: res.success, imageUrl: res.image_url, promptUsed: res.prompt_used };
+      return { success: res.success, imageUrl: res.image_url };
     },
+    getGeneratedImage: (path: string, signal: AbortSignal) =>
+      request(path, { signal }, { read: (response) => response.blob() }),
   },
 };
 

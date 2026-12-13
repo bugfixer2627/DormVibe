@@ -18,9 +18,8 @@ from sqlalchemy.orm import Session
 from app.contexts.catalog.infrastructure.embeddings import for_style
 from app.contexts.catalog.infrastructure.repository import ProductRepository
 from app.contexts.scene.application.layout_solver import ReservedArea, solve
+from app.contexts.scene.domain.geometry import fits_room, footprint, has_valid_geometry
 from app.contexts.scene.domain.scene_graph import Room, Scene, SceneItem, Vec3
-
-_ROOM_MARGIN = 0.01
 
 
 @dataclass(frozen=True)
@@ -36,15 +35,6 @@ class ComposeResult:
     warnings: list[str]
 
 
-def _in_room(item: SceneItem, room: Room) -> bool:
-    half_w = room.width_m / 2
-    half_d = room.depth_m / 2
-    return (
-        -half_w - _ROOM_MARGIN <= item.position.x <= half_w + _ROOM_MARGIN
-        and -half_d - _ROOM_MARGIN <= item.position.z <= half_d + _ROOM_MARGIN
-        and -_ROOM_MARGIN <= item.position.y <= room.height_m + _ROOM_MARGIN
-    )
-
 DEFAULT_STYLE = "cozy"
 # Top-K must be large enough to include the demo's hero items. For the "cozy"
 # anchor the rug ranks 7th by cosine similarity, so a cap of 6 silently dropped
@@ -52,16 +42,12 @@ DEFAULT_STYLE = "cozy"
 # recommend endpoint default and leaves margin. A category-aware composer that
 # guarantees a rug/decor item is the more robust follow-up (see docs/ERROR_LOG.md).
 DEFAULT_TOP_K = 8
+# These products need a support surface or a ceiling mount.
+MANUAL_ONLY = frozenset({"desk-lamp", "pendant-light"})
 
 
 def _new_id() -> str:
     return f"it-{uuid.uuid4().hex[:8]}"
-
-
-def _footprint(item: SceneItem, width: float, depth: float) -> tuple[float, float]:
-    if abs(abs(item.rotation_y_rad) - 1.5708) < 0.01:
-        return depth, width
-    return width, depth
 
 
 def compose(
@@ -72,27 +58,36 @@ def compose(
     top_k: int = DEFAULT_TOP_K,
     profile_embedding: list[float] | None = None,
     locked_items: list[SceneItem] | None = None,
+    candidate_ids: frozenset[str] | None = None,
 ) -> ComposeResult:
     """Produce a Scene from a style/profile, keeping `locked_items` in place.
 
     Locked items are echoed verbatim into the output scene, and their floor
     footprints become `ReservedArea`s so the solver routes new items around
     them. The room itself comes from the caller — locked items are assumed to
-    already be inside it.
+    already be inside it. Candidate IDs can constrain the set for a curated starter fixture.
     """
 
     repo = ProductRepository(db)
     query_vec = profile_embedding if profile_embedding is not None else for_style(style)
-    ranked = repo.recommend_by_vector(query_vec, limit=top_k)
-    products = [p for p, _ in ranked]
+    limit = top_k + len(MANUAL_ONLY) if candidate_ids is None else len(repo.list_all())
+    ranked = repo.recommend_by_vector(query_vec, limit=limit)
+    products = [
+        p for p, _ in ranked
+        if p.id not in MANUAL_ONLY and (candidate_ids is None or p.id in candidate_ids)
+    ][:top_k]
 
     locked = locked_items or []
     reserved: list[ReservedArea] = []
+    warnings: list[str] = []
     for it in locked:
         prod = repo.get(it.catalog_id)
-        if prod is None:
+        if prod is None or not has_valid_geometry(it, prod):
+            warnings.append(f"Locked item '{it.name or it.catalog_id}' has no valid geometry.")
             continue
-        w, d = _footprint(it, prod.width_m, prod.depth_m)
+        if not fits_room(it, room, prod):
+            warnings.append(f"Locked item '{it.name or it.catalog_id}' is outside the room bounds.")
+        w, d = footprint(prod.width_m, prod.depth_m, it.rotation_y_rad, it.scale)
         reserved.append(ReservedArea(x=it.position.x, z=it.position.z, width_m=w, depth_m=d))
 
     # Avoid proposing duplicates of locked items — keeps swaps coherent
@@ -103,6 +98,7 @@ def compose(
     placements = solve(
         room_width_m=room.width_m,
         room_depth_m=room.depth_m,
+        room_height_m=room.height_m,
         products=products,
         reserved_areas=reserved,
     )
@@ -122,7 +118,6 @@ def compose(
             )
         )
 
-    warnings: list[str] = []
 
     # D7: the solver skips items that don't fit instead of overlapping them.
     # Surface that instead of silently shipping a sparser room than requested.
@@ -133,14 +128,6 @@ def compose(
         warnings.append(
             f"Couldn't place {len(skipped)} item(s) — the room is too small: {names}."
         )
-
-    # C7: locked items are carried forward verbatim (never deleted), but flag any
-    # that lie outside the room so the UI can show it rather than hide it.
-    for it in locked:
-        if not _in_room(it, room):
-            warnings.append(
-                f"Locked item '{it.name or it.catalog_id}' is outside the room bounds."
-            )
 
     # Locked items keep their original ids and transforms.
     scene = Scene(room=room, items=[*items, *locked], version=1)

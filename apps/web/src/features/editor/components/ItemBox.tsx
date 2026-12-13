@@ -1,10 +1,17 @@
+import { Line } from "@react-three/drei";
 import { type ThreeEvent, useThree } from "@react-three/fiber";
-import { useEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import * as THREE from "three";
 
 import type { CatalogProduct, SceneItem } from "@/shared/types";
 
 import { useSceneStore } from "../store/sceneStore";
+import { footprint } from "../ops/geometry";
+import { FurnitureModel } from "./FurnitureModel";
+
+const selectionFootprint: [number, number, number][] = [
+  [-.5, 0, -.5], [.5, 0, -.5], [.5, 0, .5], [-.5, 0, .5], [-.5, 0, -.5],
+];
 
 type Props = {
   item: SceneItem;
@@ -14,7 +21,7 @@ type Props = {
 };
 
 /**
- * Renders one scene item as a colored box sized from the catalog product.
+ * Keeps pointer hit testing on the validated envelope as visual geometry changes.
  * Pointer-down on the floor plane → drag along XZ. Selection is single-click.
  */
 export function ItemBox({ item, product, roomWidthM, roomDepthM }: Props) {
@@ -23,19 +30,20 @@ export function ItemBox({ item, product, roomWidthM, roomDepthM }: Props) {
   const dispatch = useSceneStore((s) => s.dispatch);
   const controls = useThree((s) => s.controls) as { enabled: boolean } | null;
 
-  const { camera, gl } = useThree();
+  const { camera, gl, invalidate } = useThree();
   const dragging = useRef(false);
   const plane = useRef(new THREE.Plane(new THREE.Vector3(0, 1, 0), 0));
   const raycaster = useRef(new THREE.Raycaster());
   const offset = useRef(new THREE.Vector3());
   const lastPos = useRef<{ x: number; z: number }>({ x: item.position.x, z: item.position.z });
-  const meshRef = useRef<THREE.Mesh>(null);
+  const itemRef = useRef<THREE.Group>(null);
 
   const w = product?.widthM ?? 1.6;
   const d = product?.depthM ?? 0.8;
   const h = product?.heightM ?? 0.8;
-  const color = product?.color ?? "#c4b5fd";
   const isSelected = selectedId === item.id;
+
+  useLayoutEffect(() => { invalidate(); }, [invalidate, isSelected]);
 
   function ndcFromEvent(e: ThreeEvent<PointerEvent>): THREE.Vector2 {
     const rect = gl.domElement.getBoundingClientRect();
@@ -52,9 +60,13 @@ export function ItemBox({ item, product, roomWidthM, roomDepthM }: Props) {
   }
 
   function onPointerDown(e: ThreeEvent<PointerEvent>) {
+    if (e.button !== 0) return;
+    if (e.pointerType === "touch") return;
     e.stopPropagation();
     select(item.id);
-    if (item.locked) return;
+    const { saving, needsReload } = useSceneStore.getState();
+    if (item.locked || saving || needsReload || !product) return;
+    plane.current.constant = -item.position.y;
     const hit = planeIntersect(ndcFromEvent(e));
     if (!hit) return;
     offset.current.set(item.position.x - hit.x, 0, item.position.z - hit.z);
@@ -65,29 +77,40 @@ export function ItemBox({ item, product, roomWidthM, roomDepthM }: Props) {
   }
 
   function onPointerMove(e: ThreeEvent<PointerEvent>) {
-    if (!dragging.current) return;
+    if (!dragging.current || !product) return;
     const hit = planeIntersect(ndcFromEvent(e));
     if (!hit) return;
-    const scaledW = w * item.scale;
-    const scaledD = d * item.scale;
-    const halfW = roomWidthM / 2 - scaledW / 2 - 0.05;
-    const halfD = roomDepthM / 2 - scaledD / 2 - 0.05;
+    const { width, depth } = footprint(product, item.rotationYRad, item.scale);
+    const halfW = (roomWidthM - width) / 2;
+    const halfD = (roomDepthM - depth) / 2;
+    if (halfW < 0 || halfD < 0) return;
     const x = Math.max(-halfW, Math.min(halfW, hit.x + offset.current.x));
     const z = Math.max(-halfD, Math.min(halfD, hit.z + offset.current.z));
     lastPos.current = { x, z };
     // Visually we update transform via the dispatched op only on release;
-    // for live feedback we mutate the mesh ref directly:
-    if (meshRef.current) {
-      meshRef.current.position.x = x;
-      meshRef.current.position.z = z;
+    // for live feedback we mutate the group ref directly:
+    if (itemRef.current) {
+      itemRef.current.position.x = x;
+      itemRef.current.position.z = z;
+      invalidate();
+    }
+  }
+
+  function cancelDrag(e: ThreeEvent<PointerEvent>) {
+    if (!dragging.current) return;
+    dragging.current = false;
+    if (controls) controls.enabled = true;
+    (e.target as Element | null)?.releasePointerCapture?.(e.pointerId);
+    if (itemRef.current) {
+      itemRef.current.position.x = item.position.x;
+      itemRef.current.position.z = item.position.z;
+      invalidate();
     }
   }
 
   async function onPointerUp(e: ThreeEvent<PointerEvent>) {
     if (!dragging.current) return;
-    dragging.current = false;
-    if (controls) controls.enabled = true;
-    (e.target as Element | null)?.releasePointerCapture?.(e.pointerId);
+    cancelDrag(e);
     const { x, z } = lastPos.current;
     if (Math.hypot(x - item.position.x, z - item.position.z) < 0.005) return;
     await dispatch({
@@ -97,30 +120,23 @@ export function ItemBox({ item, product, roomWidthM, roomDepthM }: Props) {
     });
   }
 
-  useEffect(() => {
-    return () => {
-      if (controls) controls.enabled = true;
-    };
+  useEffect(() => () => {
+    if (controls && dragging.current) controls.enabled = true;
   }, [controls]);
 
   return (
-    <mesh
-      ref={meshRef}
-      position={[item.position.x, item.position.y + (h * item.scale) / 2, item.position.z]}
-      rotation={[0, item.rotationYRad, 0]}
-      castShadow
-      onPointerDown={onPointerDown}
-      onPointerMove={onPointerMove}
-      onPointerUp={onPointerUp}
-    >
-      <boxGeometry args={[w * item.scale, h * item.scale, d * item.scale]} />
-      <meshStandardMaterial
-        color={color}
-        emissive={isSelected ? "#2DD4BF" : "#000000"}
-        emissiveIntensity={isSelected ? 0.35 : 0}
-        roughness={0.6}
-        metalness={0.05}
-      />
-    </mesh>
+    <group ref={itemRef} position={[item.position.x, item.position.y, item.position.z]}
+      rotation={[0, item.rotationYRad, 0]} scale={item.scale}>
+      <FurnitureModel product={product} />
+      {isSelected && <Line points={selectionFootprint} position={[0, .009, 0]} scale={[w, 1, d]}
+        color="#166456" lineWidth={2.25} depthTest={false} depthWrite={false} renderOrder={10} raycast={() => null} />}
+      <mesh position={[0, h / 2, 0]}
+        onClick={(event) => { event.stopPropagation(); select(item.id); }}
+        onPointerDown={onPointerDown} onPointerMove={onPointerMove}
+        onPointerUp={onPointerUp} onPointerCancel={cancelDrag}>
+        <boxGeometry args={[w, h, d]} />
+        <meshBasicMaterial transparent opacity={0} depthWrite={false} />
+      </mesh>
+    </group>
   );
 }

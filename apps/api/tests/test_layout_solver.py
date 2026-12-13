@@ -1,9 +1,12 @@
 from __future__ import annotations
 
+from math import pi
+
+import pytest
 from hypothesis import given, settings
 from hypothesis import strategies as st
 
-from app.contexts.catalog.domain.product import CATALOG
+from app.contexts.catalog.domain.product import CATALOG, find_by_id
 from app.contexts.scene.application.layout_solver import solve
 
 
@@ -55,3 +58,11 @@ def test_solver_no_overlap_and_in_room(width: float, depth: float, indices: list
 
 # Composer needs a DB-backed catalog with embeddings; that integration test
 # now lives in test_compose_db.py (Postgres-backed).
+
+
+def test_side_wall_anchor_accounts_for_rotated_depth():
+    product = find_by_id("sofa-grey")
+    assert product is not None
+    (placement,) = solve(room_width_m=1.5, room_depth_m=3.2, products=[product])
+    assert abs(placement.rotation_y_rad) == pytest.approx(pi / 2)
+    assert abs(placement.x) == pytest.approx(1.5 / 2 - product.depth_m / 2 - 0.05)

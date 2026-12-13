@@ -75,17 +75,19 @@ class IdentityService:
             and reject, forcing a full re-login (spec §9.1)
           - otherwise: revoke this jti and issue a fresh pair
         """
-        rec = self.tokens.get(jti)
-        if rec is None or rec.user_id != user_id:
-            raise InvalidCredentials()
-        if rec.revoked_at is not None:
-            self.tokens.revoke_all_for_user(user_id)
-            raise RefreshTokenReuse()
         if self.repo.get_by_id(user_id) is None:
             raise InvalidCredentials()
-        self.tokens.revoke(jti)
-        return self._issue(user_id)
+        pair = issue_token_pair(user_id)
+        result = self.tokens.rotate(
+            jti=jti, user_id=user_id, successor_jti=pair.refresh_jti,
+            successor_expires_at=pair.refresh_expires_at,
+        )
+        if result == "replayed":
+            raise RefreshTokenReuse()
+        if result == "invalid":
+            raise InvalidCredentials()
+        return pair
 
-    def logout(self, *, jti: str) -> None:
+    def logout(self, *, jti: str, user_id: str) -> None:
         """Revoke the presented refresh token. Idempotent."""
-        self.tokens.revoke(jti)
+        self.tokens.revoke(jti, user_id)

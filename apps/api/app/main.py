@@ -5,8 +5,6 @@ from contextlib import asynccontextmanager
 
 from fastapi import APIRouter, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.staticfiles import StaticFiles
-from pathlib import Path
 
 from app.contexts.catalog.interfaces.router import router as catalog_router
 from app.contexts.identity.interfaces.router import router as auth_router
@@ -27,11 +25,6 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
 
 
 app = FastAPI(title="DormVibe API", version="0.0.0", lifespan=lifespan)
-
-GENERATED_DIR = Path(__file__).parent.parent / "public" / "generated"
-GENERATED_DIR.mkdir(parents=True, exist_ok=True)
-
-app.mount("/generated", StaticFiles(directory=str(GENERATED_DIR)), name="generated")
 
 app.add_middleware(
     CORSMiddleware,

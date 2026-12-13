@@ -24,6 +24,13 @@ def test_app_client(monkeypatch: pytest.MonkeyPatch) -> Iterator[TestClient]:
     """Spin up an isolated FastAPI app + SQLite DB + seeded catalog + a Python
     cosine recommender. Yielded client is ready to hit `/api/v1/...`."""
 
+    if os.getenv("DORMVIBE_QA_POSTGRES_URL"):
+        from .postgres_backend import postgres_client
+
+        with postgres_client(monkeypatch) as client:
+            yield client
+        return
+
     tmpdir = tempfile.mkdtemp(prefix="dormvibe-tests-")
     db_path = os.path.join(tmpdir, "test.db")
     monkeypatch.setenv("DATABASE_URL", f"sqlite:///{db_path}")
@@ -124,6 +131,7 @@ def test_app_client(monkeypatch: pytest.MonkeyPatch) -> Iterator[TestClient]:
     from app.contexts.identity.interfaces.router import router as auth_router
     from app.contexts.projects.interfaces.router import router as projects_router
     from app.contexts.style_profile.interfaces.router import router as profile_router
+    from app.contexts.upload.router import router as upload_router
 
     test_app = FastAPI(title="DormVibe API (test)")
     api = APIRouter(prefix="/api/v1")
@@ -131,6 +139,7 @@ def test_app_client(monkeypatch: pytest.MonkeyPatch) -> Iterator[TestClient]:
     api.include_router(projects_router)
     api.include_router(catalog_router)
     api.include_router(profile_router)
+    api.include_router(upload_router)
     test_app.include_router(api)
 
     # Override the DB dependency to use our test session.

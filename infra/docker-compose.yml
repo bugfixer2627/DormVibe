@@ -1,7 +1,6 @@
 # DormVibe dev stack.
 #
-# Today: just web + api (SQLite + local files in a named volume).
-# Phase 3 will add postgres (pgvector), redis, minio under the same compose.
+# Runs Vite, FastAPI and an isolated local PostgreSQL service with pgvector.
 #
 # Run from repo root:
 #   docker compose -f infra/docker-compose.yml up --build
@@ -19,7 +18,7 @@ services:
       POSTGRES_PASSWORD: dormvibe
       POSTGRES_DB: dormvibe
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"
     volumes:
       - pg_data:/var/lib/postgresql/data
     healthcheck:
@@ -41,6 +40,7 @@ services:
       STORAGE_DIR: /data/storage
       STORAGE_PUBLIC_BASE_URL: http://localhost:8000/storage
       JWT_SECRET: dev-insecure-change-me
+      LIVE_GENERATION_ENABLED: "false"
       JWT_ACCESS_TTL_SECONDS: 900
       JWT_REFRESH_TTL_SECONDS: 2592000
       AI_DEFAULT_LLM_PROVIDER: qwen
@@ -48,7 +48,7 @@ services:
       AI_DEFAULT_3D_PROVIDER: replicate
       AI_DEFAULT_REGION: cn
     ports:
-      - "8000:8000"
+      - "127.0.0.1:8000:8000"
     volumes:
       # Hot-reload: bind-mount the app source so edits trigger uvicorn reload.
       - ../apps/api/app:/app/app:ro
@@ -81,11 +81,10 @@ services:
       VITE_DEFAULT_LOCALE: zh-CN
       VITE_DEFAULT_THEME: dormvibe-default
     ports:
-      - "5173:5173"
+      - "127.0.0.1:5173:5173"
     volumes:
       # Bind-mount source for hot-reload.
       - ../apps/web/src:/repo/apps/web/src
-      - ../apps/web/public:/repo/apps/web/public
       - ../apps/web/index.html:/repo/apps/web/index.html
       - ../apps/web/vite.config.ts:/repo/apps/web/vite.config.ts
       - ../apps/web/tsconfig.json:/repo/apps/web/tsconfig.json

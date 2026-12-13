@@ -1,61 +1,57 @@
-import * as THREE from "three";
+import { useFrame } from "@react-three/fiber";
+import { useRef } from "react";
+import type { Group } from "three";
 
 type Props = { width: number; depth: number; height: number };
-
-const FLOOR = "#2A2A35";
-const WALL = "#1E1E2A";
-const CEILING = "#16161F";
-const TRIM = "#2DD4BF";
-const FLOOR_GRID = "#353545";
+const THICKNESS = 0.05;
 
 export function Room4Walls({ width, depth, height }: Props) {
-  const w = width;
-  const d = depth;
-  const h = height;
-  const thick = 0.05;
+  const north = useRef<Group>(null);
+  const south = useRef<Group>(null);
+  const west = useRef<Group>(null);
+  const east = useRef<Group>(null);
+
+  useFrame(({ camera }) => {
+    const overhead = Math.hypot(camera.position.x, camera.position.z) < (camera.position.y - height / 2) * .28;
+    if (north.current) north.current.visible = !overhead && camera.position.z >= 0;
+    if (south.current) south.current.visible = !overhead && camera.position.z < 0;
+    if (west.current) west.current.visible = !overhead && camera.position.x >= 0;
+    if (east.current) east.current.visible = !overhead && camera.position.x < 0;
+  });
+
   return (
     <group>
-      {/* Floor */}
-      <mesh receiveShadow position={[0, -thick / 2, 0]}>
-        <boxGeometry args={[w, thick, d]} />
-        <meshStandardMaterial color={FLOOR} roughness={0.85} metalness={0.05} />
+      <mesh receiveShadow position={[0, -THICKNESS / 2, 0]}>
+        <boxGeometry args={[width, THICKNESS, depth]} />
+        <meshStandardMaterial color="#b9a084" roughness={0.85} />
       </mesh>
-      {/* Back wall (+Z far / -Z near; place at +z = -d/2) */}
-      <mesh receiveShadow position={[0, h / 2, -d / 2]}>
-        <boxGeometry args={[w, h, thick]} />
-        <meshStandardMaterial color={WALL} roughness={0.9} metalness={0.0} />
-      </mesh>
-      <lineSegments position={[0, h / 2, -d / 2]}>
-        <edgesGeometry args={[new THREE.BoxGeometry(w, h, thick)]} />
-        <lineBasicMaterial color={FLOOR_GRID} transparent opacity={0.9} />
-      </lineSegments>
-      {/* Left wall */}
-      <mesh receiveShadow position={[-w / 2, h / 2, 0]}>
-        <boxGeometry args={[thick, h, d]} />
-        <meshStandardMaterial color={WALL} roughness={0.9} metalness={0.0} />
-      </mesh>
-      <lineSegments position={[-w / 2, h / 2, 0]}>
-        <edgesGeometry args={[new THREE.BoxGeometry(thick, h, d)]} />
-        <lineBasicMaterial color={FLOOR_GRID} transparent opacity={0.9} />
-      </lineSegments>
-      {/* Right wall */}
-      <mesh receiveShadow position={[w / 2, h / 2, 0]}>
-        <boxGeometry args={[thick, h, d]} />
-        <meshStandardMaterial color={WALL} roughness={0.9} metalness={0.0} />
-      </mesh>
-      <lineSegments position={[w / 2, h / 2, 0]}>
-        <edgesGeometry args={[new THREE.BoxGeometry(thick, h, d)]} />
-        <lineBasicMaterial color={FLOOR_GRID} transparent opacity={0.9} />
-      </lineSegments>
-      <mesh receiveShadow position={[0, h + thick / 2, 0]}>
-        <boxGeometry args={[w, thick, d]} />
-        <meshStandardMaterial color={CEILING} roughness={0.95} metalness={0.0} />
-      </mesh>
-      {/* Ceiling trim (top edge of back wall) for a hint of depth */}
-      <mesh position={[0, h - thick, -d / 2 + thick]}>
-        <boxGeometry args={[w, thick, thick]} />
-        <meshStandardMaterial color={TRIM} emissive={TRIM} emissiveIntensity={0.2} />
-      </mesh>
+      <group ref={north} position={[0, height / 2, -(depth + THICKNESS) / 2]}>
+        <Wall width={width} depth={THICKNESS} height={height} />
+      </group>
+      <group ref={south} position={[0, height / 2, (depth + THICKNESS) / 2]}>
+        <Wall width={width} depth={THICKNESS} height={height} />
+      </group>
+      <group ref={west} position={[-(width + THICKNESS) / 2, height / 2, 0]}>
+        <Wall width={THICKNESS} depth={depth} height={height} />
+      </group>
+      <group ref={east} position={[(width + THICKNESS) / 2, height / 2, 0]}>
+        <Wall width={THICKNESS} depth={depth} height={height} />
+      </group>
     </group>
+  );
+}
+
+function Wall({ width, depth, height }: Props) {
+  return (
+    <>
+      <mesh receiveShadow>
+        <boxGeometry args={[width, height, depth]} />
+        <meshStandardMaterial color="#e2d7c5" roughness={0.9} />
+      </mesh>
+      <mesh position={[0, height / 2, 0]}>
+        <boxGeometry args={[width, THICKNESS, depth]} />
+        <meshStandardMaterial color="#c6b69f" />
+      </mesh>
+    </>
   );
 }

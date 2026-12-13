@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
 
 import { api, ApiError } from "@/shared/api";
@@ -19,17 +19,11 @@ export function RegisterPage() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
-  const [toast, setToast] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (!toast) return;
-    const t = window.setTimeout(() => setToast(null), 2000);
-    return () => window.clearTimeout(t);
-  }, [toast]);
+  const enteredHere = useRef(false);
 
   const t = {
     title: lang === "zh" ? "创建账号" : "Create your account",
-    subtitle: lang === "zh" ? "免费开始，无需信用卡" : "Start free, no credit card needed",
+    subtitle: lang === "zh" ? "保存你的房间设计" : "Save your room designs to your account",
     name: lang === "zh" ? "姓名" : "Name",
     namePh: lang === "zh" ? "你的名字" : "Your name",
     email: lang === "zh" ? "邮箱" : "Email",
@@ -61,7 +55,7 @@ export function RegisterPage() {
     return "#22C55E";
   }, [strength]);
 
-  if (user) {
+  if (user && !enteredHere.current) {
     return <Navigate to="/dashboard" replace />;
   }
 
@@ -75,10 +69,17 @@ export function RegisterPage() {
     setBusy(true);
     try {
       const r = await api.auth.register(email, password, displayName);
+      enteredHere.current = true;
       setSession(r.user, r.tokens);
       nav("/onboarding", { replace: true });
     } catch (err) {
-      setError(err instanceof ApiError ? String(err.detail) : (err as Error).message);
+      if (err instanceof ApiError && err.status === 409) {
+        setError(lang === "zh" ? "该邮箱已注册，请登录。" : "This email is registered. Sign in to continue.");
+      } else if (err instanceof ApiError && err.status === 422) {
+        setError(lang === "zh" ? "请输入有效邮箱及至少 8 位的密码。" : "Enter a valid email and a password of at least 8 characters.");
+      } else {
+        setError(lang === "zh" ? "无法创建账户。请重试。" : "Could not create the account. Try again.");
+      }
     } finally {
       setBusy(false);
     }
@@ -89,10 +90,11 @@ export function RegisterPage() {
     setBusy(true);
     try {
       const r = await api.auth.guest();
+      enteredHere.current = true;
       setSession(r.user, r.tokens);
       nav("/dashboard", { replace: true });
-    } catch (err) {
-      setError(err instanceof ApiError ? String(err.detail) : (err as Error).message);
+    } catch {
+      setError(lang === "zh" ? "无法启动访客会话。请重试。" : "Could not start a guest session. Try again.");
     } finally {
       setBusy(false);
     }
@@ -136,9 +138,9 @@ export function RegisterPage() {
             <div className="dvAuthBrandTitle">DormVibe</div>
             <div className="dvAuthBrandTag">{lang === "zh" ? "让每个房间都属于你" : "Let every room belong to you"}</div>
             <div className="dvAuthBrandList">
-              <div>✓ {lang === "zh" ? "AI生成个性化房间设计" : "AI-generated personalised room design"}</div>
-              <div>✓ {lang === "zh" ? "360°全景预览" : "360° panoramic preview"}</div>
-              <div>✓ {lang === "zh" ? "一键购买所有家具" : "One-click purchase all furniture"}</div>
+              <div>✓ {lang === "zh" ? "风格测验和起始布局" : "Style quiz and a starter layout"}</div>
+              <div>✓ {lang === "zh" ? "交互式 3D 编辑器" : "Interactive 3D editor"}</div>
+              <div>✓ {lang === "zh" ? "家具购物清单" : "Furniture shopping list"}</div>
             </div>
           </div>
           <div style={{ color: "var(--c-text)", opacity: 0.4, fontSize: 12 }}>DormVibe © 2026</div>
@@ -152,32 +154,31 @@ export function RegisterPage() {
             <form onSubmit={onSubmit} style={{ ...styles.card, background: "transparent", border: "none", padding: 0, marginTop: 16 }}>
               <div className="dvField">
                 <div className="dvLabelRow">
-                  <div className="dvLabel">{t.name}</div>
+                  <label className="dvLabel" htmlFor="reg-name">{t.name}</label>
                 </div>
                 <input
                   className="dvInput"
-                  value={displayName}
+                  id="reg-name" autoComplete="name" value={displayName}
                   onChange={(e) => setDisplayName(e.target.value)}
-                  autoFocus
                   placeholder={t.namePh}
                 />
               </div>
 
               <div className="dvField">
                 <div className="dvLabelRow">
-                  <div className="dvLabel">{t.email}</div>
+                  <label className="dvLabel" htmlFor="reg-email">{t.email}</label>
                 </div>
-                <input className="dvInput" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
+                <input className="dvInput" id="reg-email" autoComplete="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
               </div>
 
               <div className="dvField">
                 <div className="dvLabelRow">
-                  <div className="dvLabel">{t.password}</div>
+                  <label className="dvLabel" htmlFor="reg-password">{t.password}</label>
                 </div>
                 <div className="dvPassWrap">
                   <input
                     className="dvInput"
-                    type={showPassword ? "text" : "password"}
+                    id="reg-password" autoComplete="new-password" type={showPassword ? "text" : "password"}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     minLength={8}
@@ -213,12 +214,12 @@ export function RegisterPage() {
 
               <div className="dvField">
                 <div className="dvLabelRow">
-                  <div className="dvLabel">{confirmLabel}</div>
+                  <label className="dvLabel" htmlFor="reg-confirm">{confirmLabel}</label>
                 </div>
                 <div className="dvPassWrap">
                   <input
                     className="dvInput"
-                    type={showPassword ? "text" : "password"}
+                    id="reg-confirm" autoComplete="new-password" type={showPassword ? "text" : "password"}
                     value={confirmPassword}
                     onChange={(e) => setConfirmPassword(e.target.value)}
                     required
@@ -229,8 +230,9 @@ export function RegisterPage() {
                 </div>
               </div>
 
-              {error && <p style={{ ...styles.err, marginTop: 12 }}>{error}</p>}
+              {error && <p role="alert" style={{ ...styles.err, marginTop: 12 }}>{error}</p>}
 
+              {busy && <p role="status">{lang === "zh" ? "正在打开工作室…" : "Opening the studio…"}</p>}
               <button type="submit" className="dvSubmit" disabled={busy}>
                 {busy ? "…" : t.submit}
               </button>
@@ -260,8 +262,6 @@ export function RegisterPage() {
           </div>
         </div>
       </div>
-
-      {toast && <div className="dvToast">{toast}</div>}
     </div>
   );
 }

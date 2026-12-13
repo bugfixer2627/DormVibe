@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 import { api, ApiError } from "@/shared/api";
@@ -355,14 +355,13 @@ export function SurveyPage() {
   const [mode, setMode] = useState<"simple" | "detailed" | null>(null);
   const [step, setStep] = useState(-1);
   const [showResult, setShowResult] = useState(false);
-  const [showConfetti, setShowConfetti] = useState(false);
   const [section, setSection] = useState(0);
   const [answers, setAnswers] = useState<QuizAnswers>({});
   const [interests, setInterests] = useState<string[]>([]);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
-  const resultCardRef = useRef<HTMLDivElement | null>(null);
+
 
   useEffect(() => {
     setError(null);
@@ -455,18 +454,6 @@ export function SurveyPage() {
     return { bg10: "rgba(45,212,191,0.1)", bg30: "rgba(45,212,191,0.3)" };
   }, [mbtiCharacter.color]);
 
-  const confettiDots = useMemo(
-    () =>
-      Array.from({ length: 20 }).map((_, i) => ({
-        id: i,
-        left: Math.random() * 100,
-        delay: Math.random(),
-        color: ["#2DD4BF", "#A855F7", "#F97316", "#FFFFFF"][i % 4],
-        size: 6,
-      })),
-    [showResult],
-  );
-
   function pickPersonality(questionId: keyof QuizAnswers, optionId: string) {
     setAnswers((a) => ({ ...a, [questionId]: optionId } as QuizAnswers));
   }
@@ -499,7 +486,6 @@ export function SurveyPage() {
     setSubmitting(false);
     setError(null);
     setShowResult(false);
-    setShowConfetti(false);
   }
 
   function resetAll() {
@@ -517,8 +503,6 @@ export function SurveyPage() {
   function openResult() {
     if (!practicalComplete) return;
     setShowResult(true);
-    setShowConfetti(true);
-    window.setTimeout(() => setShowConfetti(false), 2000);
   }
 
   async function handleShare() {
@@ -683,7 +667,7 @@ export function SurveyPage() {
       setProfileId(profile.id);
       setRoomDNA(roomDNA, roomTypeName);
       setRawAnswers({ answers, interests });
-      nav("/projects", { replace: true });
+      nav("/room-dna", { replace: true });
     } catch (e) {
       setError(e instanceof ApiError ? String(e.detail) : (e as Error).message);
     } finally {
@@ -693,6 +677,7 @@ export function SurveyPage() {
 
   return (
     <div
+      className="dv-page dv-quiz"
       style={{
         ...styles.page,
         maxWidth: 980,
@@ -705,9 +690,7 @@ export function SurveyPage() {
     >
       <style>
         {`
-          @keyframes dvResultPop { 0% { transform: scale(0.5) rotateX(-15deg); opacity: 0; } 100% { transform: scale(1) rotateX(0deg); opacity: 1; } }
           @keyframes dvShimmer { 0% { background-position: -200% center; } 100% { background-position: 200% center; } }
-          @keyframes dvConfettiFall { 0% { transform: translateY(-20px); opacity: 1; } 100% { transform: translateY(100vh); opacity: 0; } }
           @keyframes float { 0%, 100% { transform: translateY(0px); } 50% { transform: translateY(-8px); } }
         `}
       </style>
@@ -715,9 +698,9 @@ export function SurveyPage() {
         {step === -1 ? (
           <div style={{ paddingTop: 18 }}>
             <div style={{ textAlign: "center" }}>
-              <div style={{ fontSize: 28, fontWeight: 900, color: "var(--c-text)" }}>
+              <h1 style={{ fontSize: 28, fontWeight: 900, color: "var(--c-text)", margin: 0 }}>
                 {lang === "zh" ? "选择测试模式" : "Choose Your Quiz Style"}
-              </div>
+              </h1>
               <div style={{ color: "var(--c-muted)", marginTop: 10 }}>
                 {lang === "zh" ? "两种模式都会得到你的专属房间基因代码。" : "Both paths end with your personal Room DNA code."}
               </div>
@@ -747,7 +730,7 @@ export function SurveyPage() {
                         {lang === "zh" ? "快速风格测试" : "Quick Vibe Check"}
                       </div>
                       <div style={{ color: "var(--c-muted)", fontSize: 13, marginTop: 4 }}>
-                        {lang === "zh" ? "5 个视觉题。快速、有趣，得到你的风格画像。" : "5 visual questions. Fast, fun, gets your style profile."}
+                        {lang === "zh" ? "通过简短的选择题了解你的风格。" : "Choose between visual examples and get a short style profile."}
                       </div>
                     </div>
                   </div>
@@ -769,7 +752,7 @@ export function SurveyPage() {
 
                 <div style={{ marginTop: 14, color: "var(--c-muted)", fontSize: 13, lineHeight: 1.8 }}>
                   {[
-                    lang === "zh" ? "✓ 5 个问题" : "✓ 5 questions",
+                    lang === "zh" ? "✓ 4 个风格选择题" : "✓ 4 visual style questions",
                     lang === "zh" ? "✓ 视觉化 A/B 选择" : "✓ Visual A vs B cards",
                     lang === "zh" ? "✓ 即刻生成房间基因" : "✓ Instant Room DNA result",
                   ].map((t) => (
@@ -820,12 +803,12 @@ export function SurveyPage() {
                     <div style={{ fontSize: 40, lineHeight: 1 }}>🔬</div>
                     <div>
                       <div style={{ fontSize: 16, fontWeight: 900, color: "var(--c-text)" }}>
-                        {lang === "zh" ? "完整 MBTI 分析" : "Full MBTI Analysis"}
+                        {lang === "zh" ? "详细生活方式测试" : "Detailed lifestyle quiz"}
                       </div>
                       <div style={{ color: "var(--c-muted)", fontSize: 13, marginTop: 4 }}>
                         {lang === "zh"
-                          ? "12 个更深入的问题，基于真实 MBTI 维度，更准确地个性化你的房间。"
-                          : "12 deeper questions based on real MBTI dimensions. More accurate room personalisation."}
+                          ? "进一步了解你如何使用房间和喜欢哪些设计元素。"
+                          : "Explore how you use your room and which design choices fit your lifestyle."}
                       </div>
                     </div>
                   </div>
@@ -847,12 +830,12 @@ export function SurveyPage() {
 
                 <div style={{ marginTop: 14, color: "var(--c-muted)", fontSize: 13, lineHeight: 1.8 }}>
                   {[
-                    lang === "zh" ? "✓ 12 个问题覆盖 4 个 MBTI 维度" : "✓ 12 questions across 4 MBTI dimensions",
+                    lang === "zh" ? "✓ 了解学习、照明和收纳偏好" : "✓ Questions about work, lighting and storage",
                     lang === "zh"
                       ? "✓ 性格维度拆解（I/E, S/N, T/F, J/P）"
-                      : "✓ Personality type breakdown (I/E, S/N, T/F, J/P)",
+                      : "✓ Lifestyle preferences reflected in your profile",
                     lang === "zh" ? "✓ 更详细的房间基因与性格洞察" : "✓ Detailed Room DNA with personality insights",
-                    lang === "zh" ? "✓ 更精准的 AI 房间生成" : "✓ More precise AI room generation",
+                    lang === "zh" ? "✓ 更详细的风格偏好" : "✓ More detail about your style preferences",
                   ].map((t) => (
                     <div key={t} style={{ fontSize: 13, padding: "3px 0", color: "var(--c-muted)" }}>
                       {t}
@@ -941,13 +924,13 @@ export function SurveyPage() {
                     >
                       {idx + 1}. {q.title}
                     </div>
-                    <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 14 }}>
-                      <button type="button" onClick={() => pickPersonality(q.id, q.a.id)} style={cardStyle(picked === q.a.id)}>
+                    <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 14 }}>
+                      <button type="button" aria-pressed={picked === q.a.id} onClick={() => pickPersonality(q.id, q.a.id)} style={cardStyle(picked === q.a.id)}>
                         <div style={{ fontSize: 40, lineHeight: 1 }}>{q.a.emoji}</div>
                         <div style={{ fontWeight: 700, fontSize: 18, marginTop: 10, color: "var(--c-text)" }}>{q.a.label}</div>
                         <div style={{ color: "var(--c-muted)", fontSize: 13, marginTop: 6 }}>{q.a.subtitle}</div>
                       </button>
-                      <button type="button" onClick={() => pickPersonality(q.id, q.b.id)} style={cardStyle(picked === q.b.id)}>
+                      <button type="button" aria-pressed={picked === q.b.id} onClick={() => pickPersonality(q.id, q.b.id)} style={cardStyle(picked === q.b.id)}>
                         <div style={{ fontSize: 40, lineHeight: 1 }}>{q.b.emoji}</div>
                         <div style={{ fontWeight: 700, fontSize: 18, marginTop: 10, color: "var(--c-text)" }}>{q.b.label}</div>
                         <div style={{ color: "var(--c-muted)", fontSize: 13, marginTop: 6 }}>{q.b.subtitle}</div>
@@ -990,7 +973,7 @@ export function SurveyPage() {
                     <button
                       key={c.id}
                       type="button"
-                      onClick={() => toggleInterest(c.id)}
+                      aria-pressed={interests.includes(c.id)} onClick={() => toggleInterest(c.id)}
                       style={{
                         background: selected ? "rgba(45,212,191,0.1)" : "var(--c-card)",
                         border: selected ? "2px solid #2DD4BF" : "1px solid var(--c-card-border)",
@@ -1037,7 +1020,7 @@ export function SurveyPage() {
                 <div style={{ fontSize: 14, fontWeight: 800, color: "var(--c-muted)", marginBottom: 12, letterSpacing: 0.3 }}>
                   1. {lang === "zh" ? "配色偏好" : "Color palette"}
                 </div>
-                <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 12 }}>
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 8 }}>
                   {(
                     [
                       {
@@ -1065,7 +1048,7 @@ export function SurveyPage() {
                       <button
                         key={o.id}
                         type="button"
-                        onClick={() => pickPalette(o.id)}
+                        aria-pressed={selected} onClick={() => pickPalette(o.id)}
                         style={{
                           background: "var(--c-card)",
                           borderRadius: 16,
@@ -1090,7 +1073,7 @@ export function SurveyPage() {
                 <div style={{ fontSize: 14, fontWeight: 800, color: "var(--c-muted)", marginBottom: 12, letterSpacing: 0.3 }}>
                   2. {lang === "zh" ? "预算范围" : "Budget range"}
                 </div>
-                <div style={{ display: "grid", gridTemplateColumns: "repeat(2, 1fr)", gap: 12 }}>
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 12 }}>
                   {(
                     [
                       { id: "low" as const, label: "¥1,000 – 3,000" },
@@ -1105,7 +1088,7 @@ export function SurveyPage() {
                       <button
                         key={o.id}
                         type="button"
-                        onClick={() => pickBudget(o.id)}
+                        aria-pressed={selected} onClick={() => pickBudget(o.id)}
                         style={{
                           background: "var(--c-card)",
                           borderRadius: 16,
@@ -1130,11 +1113,11 @@ export function SurveyPage() {
                 <div style={{ fontSize: 14, fontWeight: 800, color: "var(--c-muted)", marginBottom: 12, letterSpacing: 0.3 }}>
                   3. {lang === "zh" ? "你来自哪里？" : "Where are you from?"}
                 </div>
-                <label style={{ display: "block", fontWeight: 700, marginBottom: 8, color: "var(--c-text)" }}>
+                <label htmlFor="quiz-origin" style={{ display: "block", fontWeight: 700, marginBottom: 8, color: "var(--c-text)" }}>
                   {lang === "zh" ? "你来自哪里？（帮助我们更好地个性化你的设计）" : "Where are you from? (helps personalise your design)"}
                 </label>
                 <select
-                  value={answers.origin ?? ""}
+                  id="quiz-origin" value={answers.origin ?? ""}
                   onChange={(e) => setAnswers((a) => ({ ...a, origin: e.target.value }))}
                   style={{
                     color: "var(--c-text)",
@@ -1176,71 +1159,42 @@ export function SurveyPage() {
                     cursor: practicalComplete && !submitting ? "pointer" : "not-allowed",
                   }}
                 >
-                  {lang === "zh" ? "生成我的房间 →" : "Generate My Room →"}
+                  {lang === "zh" ? "查看 Room DNA" : "Reveal Room DNA"}
                 </button>
               </div>
             </>
           )}
 
-          {error && <p style={styles.err}>{error}</p>}
+          {error && <p role="alert" style={styles.err}>{error}</p>}
             </div>
           </>
         )}
       </div>
 
       {showResult && (
-        <div
-          style={{
-            position: "fixed",
-            inset: 0,
-            zIndex: 100,
-            background: "rgba(0,0,0,0.85)",
-            backdropFilter: "blur(8px)",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            padding: 20,
-          }}
-        >
-          {showConfetti && (
-            <div style={{ position: "absolute", inset: 0, pointerEvents: "none", overflow: "hidden" }}>
-              {confettiDots.map((d) => (
-                <div
-                  key={d.id}
-                  style={{
-                    position: "absolute",
-                    top: -20,
-                    left: `${d.left}%`,
-                    width: d.size,
-                    height: d.size,
-                    borderRadius: "50%",
-                    background: d.color,
-                    animation: `dvConfettiFall 2s ease-in forwards`,
-                    animationDelay: `${d.delay}s`,
-                    opacity: 0,
-                  }}
-                />
-              ))}
-            </div>
-          )}
-
+        <dialog className="dv-quiz-result" aria-labelledby="quiz-result-title"
+          ref={(element) => { if (element && !element.open) element.showModal(); }}
+          onCancel={() => setShowResult(false)}>
+          <button type="button" className="dv-action" onClick={() => setShowResult(false)}>
+            {lang === "zh" ? "返回答案" : "Back to answers"}
+          </button>
           <div style={{ perspective: 1000 }}>
             <div
-                ref={resultCardRef}
+              className="dv-quiz-result-card"
               style={{
                 background: "#18181B",
                 borderRadius: 24,
-                padding: 48,
+                padding: "clamp(14px, 5vw, 38px)",
                 maxWidth: 480,
                 width: "100%",
                 textAlign: "center",
                 border: "2px solid #2DD4BF",
                 boxShadow: "0 0 60px rgba(45,212,191,0.3)",
                 transformStyle: "preserve-3d",
-                animation: "dvResultPop 650ms cubic-bezier(0.2, 0.8, 0.2, 1) forwards",
+
               }}
             >
-              <div style={{ color: "var(--c-muted)", fontSize: 12, letterSpacing: 3, textTransform: "uppercase", fontWeight: 800 }}>
+              <div id="quiz-result-title" style={{ color: "var(--c-muted)", fontSize: 12, fontWeight: 800 }}>
                 {lang === "zh" ? "你的房间基因" : "Your Room DNA"}
               </div>
 
@@ -1378,12 +1332,12 @@ export function SurveyPage() {
                 </button>
               </div>
 
-              <hr style={{ margin: "28px 0", borderColor: "#3F3F46" }} />
+              {error && <p role="alert" style={styles.err}>{error}</p>}
+              {submitting && <p role="status">{lang === "zh" ? "正在保存…" : "Saving your style profile…"}</p>}
 
               <button
                 type="button"
                 onClick={async () => {
-                  setShowResult(false);
                   await submit();
                 }}
                 disabled={submitting}
@@ -1405,7 +1359,7 @@ export function SurveyPage() {
                 onMouseDown={(e) => ((e.currentTarget as HTMLButtonElement).style.transform = "scale(0.97)")}
                 onMouseUp={(e) => ((e.currentTarget as HTMLButtonElement).style.transform = "scale(1.02)")}
               >
-                {submitting ? (lang === "zh" ? "生成中…" : "Generating…") : lang === "zh" ? "✨ 生成我的房间" : "✨ Generate My Room"}
+                {submitting ? (lang === "zh" ? "生成中…" : "Generating…") : lang === "zh" ? "查看 Room DNA" : "View Room DNA"}
               </button>
 
               <button
@@ -1429,9 +1383,8 @@ export function SurveyPage() {
               </button>
             </div>
           </div>
-        </div>
+        </dialog>
       )}
     </div>
   );
 }
-

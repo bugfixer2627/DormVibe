@@ -1,0 +1,36 @@
+.demo-shell { font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; color: var(--c-text); background: var(--c-bg); }
+.demo-header {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .5rem 1.2rem;
+  padding: .5rem clamp(.75rem, 2.1vw, 2rem);
+  border-bottom: 1px solid var(--c-card-border);
+  background: var(--c-card);
+  font-size: .82rem;
+}
+.demo-header p { margin: .18rem 0 0; color: var(--c-muted); }
+.demo-mark { color: var(--c-accent); }
+.demo-tools { display: flex; align-items: end; gap: .4rem; margin-inline-start: auto; min-width: 0; }
+.demo-tools label { display: grid; gap: .2rem; min-width: 0; }
+.demo-tools select {
+  min-height: 44px;
+  max-width: 100%;
+  padding: .3rem .5rem;
+  border-radius: 8px;
+  border: 1px solid var(--c-card-border);
+  background: var(--c-input-bg);
+  color: var(--c-text);
+  font: inherit;
+}
+.demo-profile { max-width: 23rem; }
+.demo-profile summary { cursor: pointer; display: list-item; padding: .55rem 0; }
+.demo-header p[role="alert"] { color: var(--c-err); }
+@media (min-width: 761px) {
+  .demo-editor-shell { display: grid; grid-template-rows: auto minmax(0, 1fr); height: 100dvh; min-height: 30rem; }
+  .demo-editor-shell .studio { height: auto; min-height: 0; }
+}
+@media (max-width: 760px) {
+  .demo-tools { margin-inline-start: 0; }
+  .demo-header { gap: .36rem .7rem; }
+}

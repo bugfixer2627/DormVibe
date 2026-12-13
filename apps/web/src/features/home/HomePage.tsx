@@ -1,77 +1,65 @@
-import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 
 import { useLangStore } from "@/store/langStore";
 
-import { FinalCTASection } from "./components/FinalCTASection";
-import { HomeFooter } from "./components/HomeFooter";
-import { HomeNavbar } from "./components/HomeNavbar";
-import { HowItWorksSection } from "./components/HowItWorksSection";
-import { HeroSection } from "./components/HeroSection";
-import { ProblemSection } from "./components/ProblemSection";
-
-type ScrollSectionId = "how-it-works" | "problem";
-
-export function HomePage() {
+export function HomePage({ standalone = false }: { standalone?: boolean } = {}) {
   const lang = useLangStore((s) => s.lang);
-  const [toast, setToast] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (!toast) return;
-    const t = window.setTimeout(() => setToast(null), 2200);
-    return () => window.clearTimeout(t);
-  }, [toast]);
-
-  function scrollTo(id: ScrollSectionId) {
-    document.getElementById(id)?.scrollIntoView({ behavior: "smooth" });
-  }
+  const zh = lang === "zh";
+  const toggle = useLangStore((s) => s.toggle);
+  const steps = zh
+    ? [["探索风格", "通过生活方式测验，发现你的 Room DNA。"],
+      ["输入尺寸", "使用实际尺寸创建房间，自动布置目录家具。"],
+      ["在 3D 中调整", "移动、旋转和替换家具，然后查看清单。"]]
+    : [["Find your style", "Take the lifestyle quiz to discover your Room DNA."],
+      ["Build your room", "Enter the room dimensions and generate a starter furniture layout."],
+      ["Make it yours in 3D", "Move, rotate or swap furniture, then review your shopping list."]];
+  function showSteps() { document.getElementById("how-it-works")?.scrollIntoView({ block: "start" }); }
 
   return (
-    <div className="dvHome">
-      <style>
-        {`
-          .dvHome { background: #0A0A0A; color: var(--c-text); }
-          .dvWrap { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
-          .dvWrapWide { max-width: 1240px; margin: 0 auto; padding: 0 24px; }
+    <div className="dv-landing">
+      <header className="dv-content dv-homebar">
+        <Link className="dv-wordmark" to="/">DormVibe</Link>
+        <nav aria-label={zh ? "主要导航" : "Main navigation"}>
+          <button type="button" className="dv-action" onClick={showSteps}>{zh ? "使用方法" : "How it works"}</button>
+          {!standalone && <Link to="/login">{zh ? "登录" : "Log in"}</Link>}
+          <button type="button" className="dv-action" onClick={toggle} lang={zh ? "en" : "zh"}>
+            {zh ? "EN" : "中文"}
+          </button>
+        </nav>
+      </header>
+      <main>
+        <section className="dv-content dv-homehero">
+          <div>
+            <h1>{zh ? "设计一个属于你的房间" : "Make your room feel like you."}</h1>
+            <p className="dv-lead">{zh ? "探索你的风格，按真实尺寸布置家具，在 3D 中打造属于自己的空间。"
+              : "Discover your style, plan with real furniture dimensions, and arrange your space in 3D."}</p>
+            <div className="dv-actions">
+              <Link className="dv-action dv-primary" to="/demo">{zh ? "探索演示" : "Explore Demo"}</Link>
+              {!standalone && <Link className="dv-action" to="/login">{zh ? "开始设计" : "Start designing"}</Link>}
 
-          .dvBtnPrimary { background: var(--c-accent); color: var(--c-button-fg); border: none; border-radius: 12px; padding: 14px 28px; font-weight: 900; font-size: 15px; text-decoration: none; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 10px; transition: opacity 150ms; }
-          .dvBtnPrimary:hover { opacity: 0.88; }
-          .dvBtnGhost { background: transparent; border: 1px solid var(--c-card-border); color: var(--c-text); border-radius: 12px; padding: 14px 28px; font-weight: 800; font-size: 15px; text-decoration: none; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 10px; transition: border-color 150ms; }
-          .dvBtnGhost:hover { border-color: var(--c-muted); }
-          .dvBtnSoft { background: rgba(45,212,191,0.10); border: 1px solid rgba(45,212,191,0.30); color: #2DD4BF; border-radius: 999px; padding: 8px 14px; font-weight: 900; font-size: 12px; text-decoration: none; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; transition: background 150ms; }
-          .dvBtnSoft:hover { background: rgba(45,212,191,0.16); }
-
-          .dvPill { background: rgba(45,212,191,0.08); border: 1px solid rgba(45,212,191,0.30); color: #2DD4BF; border-radius: 999px; padding: 6px 14px; font-size: 12px; font-weight: 900; letter-spacing: 1px; display: inline-flex; align-items: center; gap: 8px; }
-          .dvH1 { margin: 0; font-weight: 950; line-height: 1.05; font-size: clamp(40px, 5.5vw, 72px); letter-spacing: -1.2px; }
-          .dvH2 { margin: 0; font-weight: 950; line-height: 1.12; font-size: clamp(26px, 3.6vw, 42px); letter-spacing: -0.8px; }
-          .dvLead { color: var(--c-muted); font-size: 17px; line-height: 1.7; max-width: 580px; }
-          .dvKicker { color: #2DD4BF; font-size: 11px; font-weight: 900; letter-spacing: 3px; text-transform: uppercase; margin-bottom: 10px; }
-
-          .dvSection { padding: 96px 0; }
-          .dvSectionAlt { background: #111111; }
-          .dvCard { background: var(--c-card); border: 1px solid var(--c-card-border); border-radius: 18px; }
-          .dvCardSoft { background: rgba(24,24,27,0.85); border: 1px solid rgba(63,63,70,0.9); border-radius: 18px; }
-
-          .dvGrid2 { display: grid; grid-template-columns: 1.1fr 0.9fr; gap: 48px; align-items: center; }
-          .dvGrid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
-
-          .dvDivider { height: 1px; background: rgba(63,63,70,0.6); margin: 20px 0; }
-          .dvToast { position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%); background: var(--c-card); border: 1px solid var(--c-card-border); color: var(--c-text); padding: 10px 16px; border-radius: 12px; font-size: 13px; font-weight: 900; z-index: 200; box-shadow: 0 18px 80px rgba(0,0,0,0.55); }
-
-          @media (max-width: 980px) { .dvGrid2 { grid-template-columns: 1fr; gap: 32px; } }
-          @media (max-width: 820px) { .dvGrid3 { grid-template-columns: 1fr; } }
-          @media (max-width: 560px) { .dvSection { padding: 72px 0; } .dvBtnPrimary, .dvBtnGhost { padding: 12px 20px; font-size: 14px; } }
-        `}
-      </style>
-
-      <HomeNavbar lang={lang} scrollTo={scrollTo} />
-      <HeroSection lang={lang} scrollTo={scrollTo} />
-      <ProblemSection lang={lang} />
-      <HowItWorksSection lang={lang} />
-      <FinalCTASection lang={lang} />
-      <HomeFooter lang={lang} scrollTo={scrollTo} />
-
-      {toast && <div className="dvToast">{toast}</div>}
+            </div>
+            <p className="dv-guest-note">{zh ? "演示会将房间编辑保存在此浏览器中。" : "The demo saves room edits in this browser."}</p>
+          </div>
+          <figure className="dv-plan">
+            <div className="dv-plan-dimension" aria-hidden="true">4.8 m</div>
+            <div className="dv-plan-room" aria-hidden="true">
+              <div className="dv-plan-rug" /><div className="dv-plan-bed" />
+              <div className="dv-plan-desk" /><div className="dv-plan-chair" />
+              <div className="dv-plan-drawers" /><div className="dv-plan-lamp" />
+            </div>
+            <figcaption><strong>{zh ? "单间布局" : "Studio layout"}</strong>
+              <span>{zh ? "示意平面图" : "Illustrative floor plan"}</span></figcaption>
+          </figure>
+        </section>
+        <section id="how-it-works" className="dv-content dv-home-steps">
+          <h2>{zh ? "从风格到布局" : "From style to layout"}</h2>
+          <ol>
+            {(standalone ? (zh ? [["选择一个示例", "查看预设房间和风格档案。"], ["在 3D 中编辑", "移动、旋转、锁定或替换家具。"], ["查看家具", "查看购物清单或导出 PNG。"]] : [["Choose an example", "Open a furnished room and view its sample style profile."], ["Edit in 3D", "Move, rotate, lock or replace furniture."], ["Review furniture", "Open your shopping list or export a PNG."]]) : steps).map(([title, desc]) => <li key={title}><h3>{title}</h3><p>{desc}</p></li>)}
+          </ol>
+        </section>
+      </main>
+      <footer className="dv-content dv-homefoot"><span>© 2026 DormVibe</span>
+        <Link to={standalone ? "/demo" : "/login"}>{zh ? "进入设计工作室" : "Open the design studio"}</Link></footer>
     </div>
   );
 }
-

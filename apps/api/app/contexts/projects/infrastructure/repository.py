@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
 from app.contexts.projects.domain.project import Project
@@ -62,14 +62,25 @@ class ProjectRepository:
         self.db.refresh(m)
         return _to_domain(m)
 
-    def update_scene(self, project_id: str, scene: dict[str, Any]) -> Project | None:
-        m = self.db.get(ProjectModel, project_id)
+    def compare_and_set_scene(
+        self, project_id: str, expected_version: int, scene: dict[str, Any]
+    ) -> Project | None:
+        statement = (
+            update(ProjectModel)
+            .where(
+                ProjectModel.id == project_id,
+                ProjectModel.scene["version"].as_integer() == expected_version,
+            )
+            .values(scene={**scene, "version": expected_version + 1})
+            .returning(ProjectModel)
+        )
+        m = self.db.scalars(statement, execution_options={"populate_existing": True}).one_or_none()
         if m is None:
+            self.db.rollback()
             return None
-        m.scene = scene
+        saved = _to_domain(m)
         self.db.commit()
-        self.db.refresh(m)
-        return _to_domain(m)
+        return saved
 
     def delete(self, project_id: str) -> bool:
         m = self.db.get(ProjectModel, project_id)

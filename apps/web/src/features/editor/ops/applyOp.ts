@@ -1,18 +1,8 @@
-/**
- * Pure scene-graph reducer (TypeScript mirror of `app.contexts.scene.application.edit_reducer`).
- *
- * Same invariants:
- *   - inputs are never mutated
- *   - locked items can't be moved or deleted
- *   - moved/added items must lie inside the room
- *   - SWAP preserves transform; only catalogId changes
- *   - version increments by 1 per op
- *
- * The two implementations are kept in agreement by the fixture corpus in
- * apps/api/tests/fixtures/scene_ops/ (TODO: ship in Phase 3).
- */
+/** Pure preview reducer. Persisted versions are assigned by the API. */
 
 import type { EditOp, Scene, SceneItem } from "@/shared/types";
+
+import { BOUNDARY_TOLERANCE_M, footprint, type Dimensions } from "./geometry";
 
 export class SceneOpError extends Error {
   code: string;
@@ -22,7 +12,7 @@ export class SceneOpError extends Error {
   }
 }
 
-const ROOM_MARGIN = 0.01;
+type Catalog = ReadonlyMap<string, Dimensions>;
 
 function findItem(items: readonly SceneItem[], id: string): SceneItem {
   const it = items.find((i) => i.id === id);
@@ -30,17 +20,22 @@ function findItem(items: readonly SceneItem[], id: string): SceneItem {
   return it;
 }
 
-function assertInRoom(item: SceneItem, scene: Scene): void {
-  const hw = scene.room.widthM / 2;
-  const hd = scene.room.depthM / 2;
-  const h = scene.room.heightM;
+export function assertInRoom(item: SceneItem, scene: Scene, catalog: Catalog): void {
+  const product = catalog.get(item.catalogId);
+  if (!product) throw new SceneOpError("UnknownProduct", `Unknown catalog item: ${item.catalogId}`);
   const { x, y, z } = item.position;
-  if (x < -hw - ROOM_MARGIN || x > hw + ROOM_MARGIN)
-    throw new SceneOpError("ItemOutsideRoom", `${item.id} x=${x} outside ±${hw}`);
-  if (z < -hd - ROOM_MARGIN || z > hd + ROOM_MARGIN)
-    throw new SceneOpError("ItemOutsideRoom", `${item.id} z=${z} outside ±${hd}`);
-  if (y < -ROOM_MARGIN || y > h + ROOM_MARGIN)
-    throw new SceneOpError("ItemOutsideRoom", `${item.id} y=${y} outside [0,${h}]`);
+  const { rotationYRad, scale } = item;
+  if (![x, y, z, rotationYRad].every(Number.isFinite) || !(scale > 0.01 && scale <= 10) ||
+     ![product.widthM, product.depthM, product.heightM].every((dimension) => Number.isFinite(dimension) && dimension > 0)) {
+    throw new SceneOpError("InvalidGeometry", `Invalid furniture geometry: ${item.id}`);
+  }
+  const { width, depth } = footprint(product, rotationYRad, scale);
+  const tol = BOUNDARY_TOLERANCE_M;
+  if (Math.abs(x) + width / 2 > scene.room.widthM / 2 + tol ||
+      Math.abs(z) + depth / 2 > scene.room.depthM / 2 + tol ||
+      y < -tol || y + product.heightM * scale > scene.room.heightM + tol) {
+    throw new SceneOpError("ItemOutsideRoom", `Furniture does not fit within the room: ${item.id}`);
+  }
 }
 
 function replaceItem(
@@ -60,7 +55,7 @@ function replaceItem(
   return out;
 }
 
-export function applyOp(scene: Scene, op: EditOp): Scene {
+export function applyOp(scene: Scene, op: EditOp, catalog: Catalog): Scene {
   let items: SceneItem[];
 
   switch (op.op) {
@@ -68,20 +63,22 @@ export function applyOp(scene: Scene, op: EditOp): Scene {
       const it = findItem(scene.items, op.itemId);
       if (it.locked) throw new SceneOpError("ItemLocked", op.itemId);
       const moved: SceneItem = { ...it, position: op.to };
-      assertInRoom(moved, scene);
+      assertInRoom(moved, scene, catalog);
       items = replaceItem(scene.items, op.itemId, moved);
       break;
     }
     case "ROTATE_ITEM": {
       const it = findItem(scene.items, op.itemId);
       if (it.locked) throw new SceneOpError("ItemLocked", op.itemId);
-      items = replaceItem(scene.items, op.itemId, { ...it, rotationYRad: op.rotationYRad });
+      const rotated = { ...it, rotationYRad: op.rotationYRad };
+      assertInRoom(rotated, scene, catalog);
+      items = replaceItem(scene.items, op.itemId, rotated);
       break;
     }
     case "ADD_ITEM": {
       if (scene.items.some((i) => i.id === op.item.id))
         throw new SceneOpError("DuplicateItemId", op.item.id);
-      assertInRoom(op.item, scene);
+      assertInRoom(op.item, scene, catalog);
       items = [...scene.items, op.item];
       break;
     }
@@ -98,8 +95,10 @@ export function applyOp(scene: Scene, op: EditOp): Scene {
     }
     case "SWAP_ITEM": {
       const it = findItem(scene.items, op.itemId);
-      // transform preserved
-      items = replaceItem(scene.items, op.itemId, { ...it, catalogId: op.newCatalogId });
+      if (it.locked) throw new SceneOpError("ItemLocked", op.itemId);
+      const swapped = { ...it, catalogId: op.newCatalogId };
+      assertInRoom(swapped, scene, catalog);
+      items = replaceItem(scene.items, op.itemId, swapped);
       break;
     }
     default: {
@@ -111,6 +110,6 @@ export function applyOp(scene: Scene, op: EditOp): Scene {
   return { ...scene, items, version: scene.version + 1 };
 }
 
-export function applyAll(scene: Scene, ops: readonly EditOp[]): Scene {
-  return ops.reduce<Scene>((acc, op) => applyOp(acc, op), scene);
+export function applyAll(scene: Scene, ops: readonly EditOp[], catalog: Catalog): Scene {
+  return ops.reduce<Scene>((acc, op) => applyOp(acc, op, catalog), scene);
 }

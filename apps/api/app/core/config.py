@@ -1,12 +1,13 @@
 from __future__ import annotations
 
+import os
+import re
+from dataclasses import dataclass
+from typing import Literal
+
 from dotenv import load_dotenv
 
 load_dotenv()
-
-import os
-from dataclasses import dataclass
-from typing import Literal
 
 
 def _env(name: str, default: str = "") -> str:
@@ -53,25 +54,40 @@ class Settings:
     openai_api_key: str
     minimax_api_key: str
     minimax_base_url: str
+    live_generation_enabled: bool
 
 
 _INSECURE_JWT_DEFAULT = "dev-insecure-change-me"
+_JWT_PLACEHOLDERS = {_INSECURE_JWT_DEFAULT, "change-me-to-32-random-bytes"}
 
 
 def load_settings() -> Settings:
-    env = _env("APP_ENV", "local")
-    if env not in ("local", "staging", "production"):
-        raise ValueError(f"Invalid APP_ENV: {env}")
+    match _env("APP_ENV", "local"):
+        case "local" | "staging" | "production" as env:
+            pass
+        case _:
+            raise ValueError("APP_ENV must be local, staging, or production")
+
+    live_generation = _env("LIVE_GENERATION_ENABLED", "false")
+    if live_generation not in ("true", "false"):
+        raise ValueError("LIVE_GENERATION_ENABLED must be true or false")
+    if live_generation == "true" and env != "local":
+        raise RuntimeError("LIVE_GENERATION_ENABLED is restricted to local development")
 
     jwt_secret = _env("JWT_SECRET", _INSECURE_JWT_DEFAULT)
-    if env != "local" and jwt_secret in ("", _INSECURE_JWT_DEFAULT):
+    if (env != "local" or live_generation == "true") and (
+        jwt_secret in _JWT_PLACEHOLDERS
+        or re.fullmatch(r"[A-Za-z0-9_-]{43,}", jwt_secret) is None
+        or len(set(jwt_secret)) < 16
+        or re.fullmatch(r"(.{1,32})\1+", jwt_secret) is not None
+    ):
         raise RuntimeError(
-            f"JWT_SECRET must be overridden with a strong value when APP_ENV is {env!r}; "
-            "refusing to start with the insecure default."
+            "JWT_SECRET must be a URL-safe token generated from at least 32 random bytes "
+            "outside offline local development."
         )
 
     return Settings(
-        app_env=env,  # type: ignore[arg-type]
+        app_env=env,
         app_log_level=_env("APP_LOG_LEVEL", "info"),
         app_base_url=_env("APP_BASE_URL", "http://localhost:8000"),
         cors_origins=_env_list(
@@ -83,7 +99,7 @@ def load_settings() -> Settings:
         storage_public_base_url=_env(
             "STORAGE_PUBLIC_BASE_URL", "http://localhost:8000/storage"
         ),
-        jwt_secret=jwt_secret,
+        jwt_secret=jwt_secret or _INSECURE_JWT_DEFAULT,
         jwt_access_ttl_seconds=_env_int("JWT_ACCESS_TTL_SECONDS", 900),
         jwt_refresh_ttl_seconds=_env_int("JWT_REFRESH_TTL_SECONDS", 2592000),
         ai_default_llm_provider=_env("AI_DEFAULT_LLM_PROVIDER", "qwen"),
@@ -100,6 +116,7 @@ def load_settings() -> Settings:
         openai_api_key=_env("OPENAI_API_KEY"),
         minimax_api_key=_env("MINIMAX_API_KEY"),
         minimax_base_url=_env("MINIMAX_BASE_URL", "https://api.minimaxi.com/v1"),
+        live_generation_enabled=live_generation == "true",
     )
 
 

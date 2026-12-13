@@ -6,6 +6,7 @@ jspm_packages/
 
 # Build output
 dist/
+dist-demo/
 build/
 out/
 *.tsbuildinfo
@@ -47,6 +48,7 @@ venv/
 env/
 .python-version
 .pytest_cache/
+.hypothesis/
 .mypy_cache/
 .ruff_cache/
 .pytype/
@@ -58,6 +60,7 @@ htmlcov/
 
 # App data / databases
 apps/api/storage/
+apps/api/public/generated/
 apps/api/dormvibe.db
 apps/api/dormvibe.db-*
 *.sqlite

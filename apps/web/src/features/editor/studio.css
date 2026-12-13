@@ -1,0 +1,118 @@
+.studio {
+  min-height: 100dvh;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  background: var(--c-bg);
+  color: var(--c-text);
+}
+.studio-header, .studio-toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .65rem 1.35rem;
+  padding: .8rem clamp(.85rem, 2.1vw, 2rem);
+}
+.studio-header { justify-content: space-between; }
+.studio-title { min-width: 0; }
+.studio-title a { font-size: .83rem; }
+.studio-title h1 { margin: .28rem 0; font-size: clamp(1.38rem, 2.5vw, 2.15rem); overflow-wrap: anywhere; }
+.studio-title p { margin: 0; display: flex; flex-wrap: wrap; gap: .85rem; color: var(--c-muted); font-size: .85rem; }
+.studio-status { display: grid; gap: .35rem; justify-items: start; max-width: 35rem; font-size: .84rem; overflow-wrap: anywhere; }
+.studio-status span:first-child {
+  display: inline-flex;
+  align-items: center;
+  gap: .5rem;
+  background: var(--c-card);
+  border: 1px solid var(--c-card-border);
+  padding: .35rem .62rem;
+  border-radius: 8px;
+}
+.studio-status i { width: .48rem; height: .48rem; border-radius: 50%; background: var(--c-accent); }
+.studio-status[data-state="failed"] i, .studio-status[data-state="conflict"] i { background: #e19768; }
+.studio-status [role="alert"], .studio-toolbar [role="alert"] { color: var(--c-err); }
+.studio-toolbar { border-block: 1px solid var(--c-card-border); padding-block: .55rem; }
+.studio-buttons { display: flex; flex-wrap: wrap; align-items: center; gap: .33rem; }
+.studio-output { margin-inline-start: auto; }
+.studio button, .studio-output a, .studio select {
+  min-height: 40px;
+  border: 1px solid var(--c-card-border);
+  border-radius: 7px;
+  background: var(--c-card);
+  color: var(--c-text);
+  padding: .42rem .7rem;
+  font: inherit;
+  font-size: .82rem;
+}
+.studio button, .studio-output a { cursor: pointer; }
+.studio button { display: inline-flex; align-items: center; justify-content: center; gap: .38rem; }
+.studio svg { width: 1rem; height: 1rem; flex: none; }
+.studio button:hover:not(:disabled), .studio-output a:hover { border-color: var(--c-accent); }
+.studio button[aria-pressed="true"] { background: color-mix(in srgb, var(--c-accent) 10%, var(--c-card)); border-color: var(--c-accent); }
+.studio button:disabled { opacity: .54; cursor: default; }
+.studio-output a { display: inline-flex; gap: .38rem; align-items: center; text-decoration: none; }
+.studio .studio-primary, .studio-output a { background: var(--c-accent); border-color: transparent; color: var(--c-button-fg); font-weight: 750; }
+.studio-workspace { display: grid; flex: 1; min-height: 0; grid-template-columns: minmax(0, 1fr) minmax(290px, 340px); }
+.studio-stage { min-height: 0; min-width: 0; display: flex; flex-direction: column; background: #243031; color: #e6eae4; }
+.studio-canvas { position: relative; flex: 1; min-height: 0; }
+.studio-canvas > div { position: absolute !important; inset: 0; }
+.studio-canvas-fallback { height: 100%; display: grid; place-content: center; text-align: center; padding: 1.5rem; }
+.studio-gesture { margin: 0; padding: .68rem .85rem; text-align: center; background: #1b2526; color: #d9e1db; font-size: .78rem; }
+.studio-touch { display: none; }
+.studio-panel { min-height: 0; min-width: 0; border-inline-start: 1px solid var(--c-card-border); overflow-y: auto; }
+.studio .studio-sheet-toggle { display: none; }
+.studio-panel-body { padding: 1rem; }
+.studio-panel-tabs { display: grid; grid-template-columns: 1fr 1fr 1.24fr; gap: .35rem; }
+.studio-panel-tabs button { padding-inline: .35rem; }
+.studio-panel-content { display: grid; gap: .72rem; margin-top: 1rem; }
+.studio-panel-content h2 { font-size: 1.08rem; margin: 0; }
+.studio-panel-content p { color: var(--c-muted); font-size: .88rem; margin: 0; line-height: 1.55; }
+.studio-panel-content a { font-size: .88rem; }
+.studio-field { display: grid; gap: .35rem; min-width: 0; font-size: .84rem; }
+.studio-field select { width: 100%; min-width: 0; }
+.studio-check { display: flex; align-items: center; gap: .45rem; min-height: 44px; }
+.studio-filters, .studio-moves { display: flex; flex-wrap: wrap; gap: .38rem; }
+.studio-products { list-style: none; margin: 0; padding: 0; display: grid; gap: .45rem; }
+.studio-products li, .studio-inspected {
+  display: flex;
+  gap: .55rem;
+  align-items: center;
+  padding: .45rem;
+  border-radius: 8px;
+  border: 1px solid var(--c-card-border);
+  background: var(--c-card);
+}
+.studio-products li > div { flex: 1; min-width: 0; }
+.studio-products strong, .studio-inspected strong { font-size: .83rem; overflow-wrap: anywhere; }
+.studio-products small, .studio-inspected small { display: block; margin-top: .18rem; color: var(--c-muted); }
+.studio svg.studio-product-preview { width: 50px; height: 48px; background: #354241; border-radius: 6px; }
+.studio .studio-delete { color: var(--c-err); }
+@media (pointer: coarse) {
+  .studio-mouse { display: none; }
+  .studio-touch { display: block; }
+  .studio button, .studio-output a, .studio select { min-height: 44px; }
+}
+@media (max-width: 760px) {
+  .studio { height: auto; }
+  .studio-header { display: grid; }
+  .studio-workspace { display: block; }
+  .studio-canvas { flex: none; height: clamp(18rem, 49dvh, 38rem); }
+  .studio-output { margin-inline-start: 0; }
+  .studio-buttons:first-child { flex-basis: 100%; }
+  .studio-wide-label { display: none; }
+  .studio-panel { border-inline-start: 0; overflow: visible; border-block-start: 1px solid var(--c-card-border); }
+  .studio .studio-sheet-toggle { position: sticky; top: 0; z-index: 2; display: flex; justify-content: space-between; min-height: 50px; width: 100%; border-radius: 0; }
+  .studio-sheet-toggle[aria-expanded="true"] svg:last-child { transform: rotate(180deg); }
+  .studio-panel-body[data-open="false"] { display: none; }
+  .studio-panel-body { padding: .8rem; }
+}
+@media (max-width: 380px) {
+  .studio-toolbar { gap: .4rem; }
+  .studio button, .studio-output a { padding-inline: .45rem; }
+}
+
+
+.studio-title p, .studio-inspected small { font-variant-numeric: tabular-nums; }
+@media (pointer: coarse) {
+  .studio button, .studio-output a { touch-action: manipulation; }
+}
