@@ -4,17 +4,45 @@
 
 DormVibe helps students and other users discover their room style, explore furniture arrangements, and personalise an interactive 3D room. It began as a collaborative university hackathon concept about student accommodation and roommates. The current application focuses on room design.
 
+## Visual showcase
+
+![Desktop 3D editor showing Cozy Dorm with a selected teal sofa and its item inspector](docs/screenshots/editor-desktop.png)
+
+*Desktop editor with furniture selection and placement controls.*
+
+<table width="100%">
+  <tr>
+    <td width="50%" valign="top">
+      <img src="docs/screenshots/landing.png" width="100%" alt="DormVibe landing page with an Explore Demo button and an illustrated studio floor plan">
+      <br><strong>Landing page</strong><br>Start the keyless demo.
+    </td>
+    <td width="50%" valign="top">
+      <img src="docs/screenshots/room-dna-profile.png" width="100%" alt="Room DNA results showing the Cozy Scholar profile and its mood, style, energy and function">
+      <br><strong>Room DNA</strong><br>See a style profile from the full-stack quiz.
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="docs/screenshots/editor-top-down.png" width="100%" alt="Top-down editor view showing the furniture arrangement in Cozy Dorm">
+      <br><strong>Top-down editor</strong><br>Inspect furniture placement from above.
+    </td>
+    <td width="50%" valign="top">
+      <img src="docs/screenshots/shopping-list.png" width="100%" alt="Cozy Dorm shopping list with furniture dimensions, catalogue estimates and retailer search buttons">
+      <br><strong>Shopping list</strong><br>Review furniture and estimated prices.
+    </td>
+  </tr>
+</table>
+
+<p align="center">
+  <img src="docs/screenshots/editor-mobile.png" width="280" alt="Mobile Cozy Dorm editor with a 3D room canvas, camera presets and editing toolbar">
+  <br><strong>Mobile editor</strong><br>Orbit the room and switch views on a touch screen.
+</p>
+
 ## Interactive demo
 
 Choose **Explore Demo** to open Cozy Dorm, Study Studio, or Creative Retreat. No account or credentials are required. Move, rotate, replace, add, remove, or lock furniture, then use undo and redo, camera presets, the shopping list, and PNG export. Edits survive a reload in the same browser. **Reset Demo** asks for confirmation and restores the selected example.
 
 The demo ships layouts and recommendation rankings precomputed by the Python implementation. The fixture generator documents the desk and seating adjustments. The full-stack app runs live composition and saves signed-in projects to an account. [Demo fixtures and storage](docs/architecture/portfolio-demo.md)
-
-## Visual showcase
-
-![Cozy Dorm editor with a selected piece of furniture, its transform controls, and the room canvas](docs/screenshots/editor-desktop.png)
-
-[Landing page](docs/screenshots/landing.png) · [Room DNA profile](docs/screenshots/room-dna-profile.png) · [Top-down view](docs/screenshots/editor-top-down.png) · [Mobile editor](docs/screenshots/editor-mobile.png) · [Shopping list](docs/screenshots/shopping-list.png)
 
 ## Key features
 
