@@ -1,33 +1,10 @@
-# ADR 0002 — FastAPI BackgroundTasks before Celery/Redis
+# ADR 0002 — Synchronous composition
 
-**Status:** Accepted
-**Date:** 2026-06-07
-**Context doc:** `_Context/02_TECHNICAL_SPECIFICATION.md` §7, §14, §17
+**Status** Accepted
 
-## Context
 
-The spec's architecture diagram and §7 call for a Celery + Redis job queue with a
-`GET /jobs/{id}` poll endpoint and a `WS /jobs/{id}/stream` for AI work that can
-take 5–60s. Today the only "AI" work is the deterministic in-process layout
-solver and the fake AI provider, both of which complete in well under 100ms.
-`recompose` runs synchronously inside the request and returns the new scene
-directly.
+**Date** 2026-06-07
 
-## Decision
+Keep deterministic room composition inside the FastAPI request. Recomposition returns the new versioned scene directly, with a conflict response when the caller's version is stale. The application has no Celery, Redis, polling job API, or WebSocket job lifecycle.
 
-Do **not** add Celery/Redis/WebSocket job infrastructure yet. Keep `recompose`
-(and future fast AI calls) synchronous. When a real LLM/Replicate provider is
-wired and a call's P95 exceeds a few seconds:
-
-1. First move the call to FastAPI `BackgroundTasks` with a simple `ai_jobs` row
-   and a `GET /jobs/{id}` poll endpoint.
-2. Only adopt Celery (or `arq`) + Redis when a job's P95 exceeds ~30s or when
-   horizontal worker scaling is actually needed.
-
-## Consequences
-
-- No Redis dependency for local dev or the demo.
-- The synchronous path is simpler to test (no async job lifecycle) — see
-  `tests/test_recompose_endpoint.py`.
-- Idempotency-Key handling (spec §5.2) is deferred alongside this; tracked in
-  `docs/ERROR_LOG.md` (C4, C5).
+FastAPI background tasks were considered for future time-consuming work. Any move to asynchronous jobs needs a separate decision about retries, idempotency, and progress reporting. The optional concept image endpoint remains a request-response workflow with a provider timeout. [Scene editing contract](../architecture/scene-editing.md)

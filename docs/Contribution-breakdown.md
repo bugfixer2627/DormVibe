@@ -1,40 +1,12 @@
-# Contribution Breakdown
+# Contributions
 
-DormVibe was developed during a university hackathon by a team of five members.
+DormVibe began as a university hackathon project developed by a five-person team. The role descriptions below follow the existing contribution record. Some team members were recorded by role rather than by name.
 
-## Aditya Agrawal
+| Original contribution | Recorded work |
+| --- | --- |
+| Aditya Agrawal | UI and UX design, user journeys and Figma wireframes, frontend implementation, repository management, and coordinating usability feedback. Original pages included the landing, login, profile, quiz, recommendations, Room DNA, and checkout flows. |
+| Team Member B | Backend work, API integration, and recommendation logic. |
+| Team Member C | Product ideation, business validation, business model, and pitch preparation. |
+| Later contributors | Market research and financial modelling, recorded as post-hackathon work. |
 
-- UI/UX design
-- User flow planning
-- Frontend page development
-- GitHub repository management
-- User testing and feedback collection
-
-Pages developed:
-
-- Landing Page
-- Login Page
-- Profile Page
-- Room Recommendation Page
-- Personal Quiz
-- Room DNA Page
-- Checkout Page
-
-## Team Member B
-
-- Backend development
-- API integration
-- Recommendation algorithm implementation
-
-## Team Member C
-
-- Business model development
-- Pitch deck creation
-- Business validation
-
-## Additional Team Members
-
-Joined after the hackathon and focused on:
-
-- Market research
-- Financial modelling
+The later portfolio work adds repository engineering, including the FastAPI and React room-design workflow, scene editing and concurrency checks, the browser-local demo, and reproducible QA. See [the system overview](architecture/system-overview.md) for the current implementation.

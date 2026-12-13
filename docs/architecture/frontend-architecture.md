@@ -1,91 +1,18 @@
+# Frontend architecture
 
-# Frontend Architecture
+The React and TypeScript app runs on Vite. React Router owns navigation, TanStack Query handles catalogue and project data, and Zustand tracks editor state, language, and the full-stack session.
 
-DormVibe follows a component-based frontend architecture built with React and TypeScript.
+## Workspace boundary
 
-The application is structured around reusable UI components, centralized state management, and page-driven routing to provide a scalable user experience.
+`shared/workspace.ts` defines the workspace service used by the editor and shopping list. The full-stack workspace delegates to the FastAPI client. The demo workspace reads bundled example rooms and recommendation rankings, applies the TypeScript edit reducer, and stores a versioned record in IndexedDB. Vite's demo-mode aliases select the standalone entry and local workspace. The standalone entry uses hash routes and relative asset URLs.
 
----
+## Editor rendering and state
 
-## Core Pages
+The editor and shopping routes load lazily. React Three Fiber renders the Three.js scene with procedural furniture models scaled to catalogue dimensions. The scene store keeps the last acknowledged scene and in-memory undo and redo snapshots. A pending mutation serialises writes for that project. A version conflict reloads the current scene and discards obsolete history.
 
-### Landing Page
+| User flow | Screens |
+| --- | --- |
+| Full-stack | Landing, guest or account entry, quiz, Room DNA, room setup, projects, editor, and shopping list |
+| Demo | Landing, example selection, editor, and shopping list |
 
-Introduces the platform and guides users into the onboarding process.
-
-### Authentication
-
-Handles user registration and login functionality.
-
-### Personal Quiz
-
-Collects accommodation preferences, lifestyle habits, and social preferences.
-
-### Room Recommendation
-
-Displays personalized room suggestions generated from quiz responses.
-
-### Room DNA
-
-Provides a visual summary of compatibility traits and room preferences.
-
-### Checkout
-
-Simulates accommodation booking and purchase flow.
-
-### Profile Dashboard
-
-Allows users to review recommendations and manage account information.
-
----
-
-## Design Principles
-
-- Responsive design for desktop and mobile devices
-- Reusable React component architecture
-- Type-safe development using TypeScript
-- State-driven UI updates using Zustand
-- Separation of presentation and business logic
-
----
-
-## Frontend Technologies
-
-- React
-- TypeScript
-- Vite
-- Tailwind CSS
-- React Router
-- Zustand
-- Framer Motion
-
----
-
-## User Journey
-
-Landing Page
-
-↓
-
-Authentication
-
-↓
-
-Personal Quiz
-
-↓
-
-Room Recommendation
-
-↓
-
-Room DNA Analysis
-
-↓
-
-Checkout
-
-↓
-
-Profile Dashboard
-
+[System overview](system-overview.md) · [Scene editing contract](scene-editing.md) · [Demo routes and storage](portfolio-demo.md)
