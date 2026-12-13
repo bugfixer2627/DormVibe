@@ -22,7 +22,9 @@ def test_startup_seeds_and_reads_existing_project_json(test_app_client: TestClie
     project = created.json()
     route = f"/api/v1/projects/{project['id']}"
     foreign = {"Authorization": f"Bearer {guest.json()['tokens']['accessToken']}"}
-    assert test_app_client.get(route, headers=foreign).status_code == 404
+    blocked = test_app_client.get(route, headers=foreign)
+    assert blocked.status_code == 403
+    assert blocked.json() == {"detail": "Forbidden"}
 
     with session.engine.begin() as conn:
         assert conn.scalar(text("SELECT count(*) FROM pg_extension WHERE extname='vector'")) == 1
@@ -35,5 +37,7 @@ def test_startup_seeds_and_reads_existing_project_json(test_app_client: TestClie
     assert {col["name"] for col in inspect(session.engine).get_columns("products")} >= {
         "price_cny", "retailer_url",
     }
-    assert test_app_client.get(route, headers=headers).json()["scene"] == project["scene"]
+    restored = test_app_client.get(route, headers=headers)
+    assert restored.status_code == 200
+    assert restored.json()["scene"] == project["scene"]
     assert test_app_client.get("/api/v1/catalog/recommend?style=cozy", headers=headers).json()["items"]

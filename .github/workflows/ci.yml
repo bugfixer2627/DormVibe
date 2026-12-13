@@ -175,11 +175,22 @@ jobs:
           curl --fail --silent --show-error --retry 12 --retry-connrefused http://127.0.0.1:5173/ > /dev/null
           api=http://127.0.0.1:8000/api/v1
           curl --fail --silent --show-error "$api/health" | jq -e '.status == "ok"'
-          "${compose[@]}" exec -T api sh -ec 'test "$(id -u)" != 0 && test -w /data/storage'
+          "${compose[@]}" exec -T api sh -ec '
+            test "$(id -u)" != 0
+            test -w /data/storage
+            test "$LIVE_GENERATION_ENABLED" = false
+            test -z "${MINIMAX_API_KEY:-}"
+          '
+          test "$("${compose[@]}" port web 5173)" = '127.0.0.1:5173'
+          test "$("${compose[@]}" port api 8000)" = '127.0.0.1:8000'
+          test "$("${compose[@]}" port postgres 5432)" = '127.0.0.1:5432'
           token="$(curl -fsS -X POST "$api/auth/guest" | jq -er '.tokens.accessToken')"
           id="$(curl -fsS -H "Authorization: Bearer $token" -H 'Content-Type: application/json' \
             -d '{"name":"Compose QA"}' "$api/projects" | jq -er '.id')"
           curl -fsS -H "Authorization: Bearer $token" "$api/projects/$id" | jq -e '.scene.version == 1'
+      - name: Show frontend startup diagnostics on failure
+        if: failure()
+        run: docker compose -f infra/docker-compose.yml logs --no-color --tail 30 web
       - name: Remove QA containers and volumes
         if: always()
         run: docker compose -f infra/docker-compose.yml down --volumes --remove-orphans
