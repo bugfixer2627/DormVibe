@@ -14,8 +14,10 @@ positions itself.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from math import isfinite, pi
 
 from app.contexts.catalog.domain.product import Product
+from app.contexts.scene.domain.geometry import BOUNDARY_TOLERANCE_M, footprint
 
 
 @dataclass(frozen=True)
@@ -54,6 +56,7 @@ def solve(
     room_depth_m: float,
     products: list[Product],
     reserved_areas: list[ReservedArea] | None = None,
+    room_height_m: float = float("inf"),
 ) -> list[Placement]:
     """Place each product non-overlapping inside the room. Order matters:
     larger items first, so they get the prime wall spots.
@@ -69,29 +72,26 @@ def solve(
 
     # Sort by footprint area desc — big stuff first.
     queue = sorted(products, key=lambda p: -(p.width_m * p.depth_m))
-    placed: list[tuple[Placement, Product]] = []
+    placed: list[Placement] = []
+    occupied = list(reserved)
 
     def _try(p: Product, x: float, z: float, rot: float) -> Placement | None:
-        # Apply rotation by 90° swap when rot is ~±π/2
-        w, d = p.width_m, p.depth_m
-        if abs(abs(rot) - 1.5708) < 0.01:
-            w, d = d, w
-        if not (-half_w + w / 2 + margin <= x <= half_w - w / 2 - margin):
+        w, d = footprint(p.width_m, p.depth_m, rot)
+        if abs(x) + w / 2 + margin > half_w + BOUNDARY_TOLERANCE_M:
             return None
-        if not (-half_d + d / 2 + margin <= z <= half_d - d / 2 - margin):
+        if abs(z) + d / 2 + margin > half_d + BOUNDARY_TOLERANCE_M:
             return None
-        for placed_pl, placed_prod in placed:
-            pw, pd = placed_prod.width_m, placed_prod.depth_m
-            if abs(abs(placed_pl.rotation_y_rad) - 1.5708) < 0.01:
-                pw, pd = pd, pw
-            if _aabb_overlap(x, z, w, d, placed_pl.x, placed_pl.z, pw, pd):
-                return None
-        for r in reserved:
+        for r in occupied:
             if _aabb_overlap(x, z, w, d, r.x, r.z, r.width_m, r.depth_m):
                 return None
         return Placement(product_id=p.id, x=x, z=z, rotation_y_rad=rot)
 
     for p in queue:
+        if (
+            not all(isfinite(v) and v > 0 for v in (p.width_m, p.depth_m, p.height_m))
+            or p.height_m > room_height_m
+        ):
+            continue
         candidate: Placement | None = None
         # Candidate slots: against each wall, evenly spaced
         slots: list[tuple[float, float, float]] = []
@@ -101,11 +101,11 @@ def solve(
             # Back wall (north): facing +Z
             slots.append((-half_w + t * room_width_m, -half_d + p.depth_m / 2 + margin, 0.0))
             # Front wall
-            slots.append((-half_w + t * room_width_m, half_d - p.depth_m / 2 - margin, 3.14159))
+            slots.append((-half_w + t * room_width_m, half_d - p.depth_m / 2 - margin, pi))
             # Left wall: facing +X
-            slots.append((-half_w + p.width_m / 2 + margin, -half_d + t * room_depth_m, 1.5708))
+            slots.append((-half_w + p.depth_m / 2 + margin, -half_d + t * room_depth_m, pi / 2))
             # Right wall: facing -X
-            slots.append((half_w - p.width_m / 2 - margin, -half_d + t * room_depth_m, -1.5708))
+            slots.append((half_w - p.depth_m / 2 - margin, -half_d + t * room_depth_m, -pi / 2))
         # Center as last resort
         slots.append((0.0, 0.0, 0.0))
 
@@ -118,6 +118,8 @@ def solve(
         if candidate is None:
             # Skip this product — room too cramped. Caller may surface a warning.
             continue
-        placed.append((candidate, p))
+        placed.append(candidate)
+        w, d = footprint(p.width_m, p.depth_m, candidate.rotation_y_rad)
+        occupied.append(ReservedArea(candidate.x, candidate.z, w, d))
 
-    return [pl for pl, _ in placed]
+    return placed

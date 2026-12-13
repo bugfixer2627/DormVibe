@@ -1,24 +1,25 @@
 # Dev image: runs `vite` with hot-reload. Production image is added when we
 # need a deploy target (would build static assets and serve via nginx).
 
-FROM node:22-alpine
+FROM node:24-alpine
 
 ENV PNPM_HOME=/pnpm \
     PATH=/pnpm:$PATH \
     CI=true
 
-RUN corepack enable && corepack prepare pnpm@11.0.9 --activate
+RUN npm install --global pnpm@11.4.0
 
 WORKDIR /repo
 
 # Workspace manifests first — best cache layer. The source itself comes from a
 # bind mount in docker-compose so the dev container hot-reloads on edits.
-COPY pnpm-workspace.yaml package.json ./
+COPY pnpm-workspace.yaml pnpm-lock.yaml package.json ./
+COPY apps/api/package.json ./apps/api/
 COPY apps/web/package.json ./apps/web/
 COPY packages/shared-types/package.json ./packages/shared-types/
 
 RUN --mount=type=cache,id=pnpm,target=/pnpm/store \
-    pnpm install --filter web... --frozen-lockfile=false
+    pnpm install --filter web... --frozen-lockfile
 
 WORKDIR /repo/apps/web
 

@@ -44,7 +44,7 @@ def test_demo_flow_swap_sofa_keep_rug(test_app_client: TestClient) -> None:
     r = test_app_client.post(
         f"/api/v1/projects/{pid}/scene/recompose",
         headers=h,
-        json={"style": "cozy"},
+        json={"expectedVersion": 1, "style": "cozy"},
     )
     assert r.status_code == 200, r.text
     scene = r.json()["project"]["scene"]
@@ -98,7 +98,7 @@ def test_demo_flow_swap_sofa_keep_rug(test_app_client: TestClient) -> None:
     r = test_app_client.post(
         f"/api/v1/projects/{pid}/scene/recompose",
         headers=h,
-        json={"style": "cozy", "preserveLocked": True},
+        json={"expectedVersion": scene["version"], "style": "cozy", "preserveLocked": True},
     )
     assert r.status_code == 200, r.text
     final = r.json()["project"]["scene"]

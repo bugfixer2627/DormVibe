@@ -1,270 +1,165 @@
-# DormVibe 🏠
+# DormVibe
 
-AI-powered student housing discovery and roommate matching platform designed to help university students find accommodation, roommates, and communities that match their lifestyle, personality, and living preferences.
+DormVibe helps students and other users discover their room style, explore furniture arrangements, and personalise an interactive 3D room. It began as a collaborative university hackathon concept about student accommodation and roommates. The current application focuses on room design.
 
----
+## Interactive demo
 
-## Overview
+Choose **Explore Demo** to open Cozy Dorm, Study Studio, or Creative Retreat. No account or credentials are required. Move, rotate, replace, add, remove, or lock furniture, then use undo and redo, camera presets, the shopping list, and PNG export. Edits survive a reload in the same browser. **Reset Demo** asks for confirmation and restores the selected example.
 
-Finding student accommodation is often based on price, availability, and location alone. Students rarely receive meaningful insights into roommate compatibility, room atmosphere, study habits, or social preferences before making housing decisions.
+The demo ships layouts and recommendation rankings precomputed by the Python implementation. The fixture generator documents the desk and seating adjustments. The full-stack app runs live composition and saves signed-in projects to an account. [Demo fixtures and storage](docs/architecture/portfolio-demo.md)
 
-DormVibe addresses this challenge through a personalized recommendation experience that combines preference-based matching, lifestyle analysis, and interactive room exploration.
+## Visual showcase
 
-The project was originally developed during the UNNC Hackathon and later refined as a portfolio project.
+![Cozy Dorm editor with a selected piece of furniture, its transform controls, and the room canvas](docs/screenshots/editor-desktop.png)
 
----
+[Landing page](docs/screenshots/landing.png) · [Room DNA profile](docs/screenshots/room-dna-profile.png) · [Top-down view](docs/screenshots/editor-top-down.png) · [Mobile editor](docs/screenshots/editor-mobile.png) · [Shopping list](docs/screenshots/shopping-list.png)
 
-## Problem Statement
+## Key features
 
-Students frequently encounter:
+- **Room DNA and recommendations.** A lifestyle quiz derives a preference profile. The catalogue ranks furniture by cosine similarity against handcrafted style vectors.
+- **Automatic room composition.** A Python solver arranges catalogue furniture in a measured room, preserving locked items and skipping pieces it cannot place.
+- **Interactive 3D editing.** Edit on desktop or mobile using pointer, touch, or keyboard controls. Bounds and lock checks constrain edits. The editor supports undo, redo, and recovery from concurrent changes.
+- **Shopping list.** Read quantities and estimated prices from the current scene and catalogue.
+- **Optional concept images.** MiniMax generates a text-to-image concept from style preferences. Reference photos stay local. Room-photo analysis and 3D reconstruction are outside the feature. Live generation is disabled by default and unavailable in the standalone demo.
 
-- Poor roommate compatibility
-- Limited understanding of room environments before booking
-- Generic accommodation recommendations
-- Difficulty finding communities aligned with their interests
+## Architecture
 
-DormVibe introduces a more personalized approach by matching students based on lifestyle preferences and generating tailored room recommendations.
+```mermaid
+flowchart LR
+  ui["React and TypeScript"]
+  editor["3D editor<br/>React Three Fiber and Three.js"]
+  scene["Zustand scene state<br/>TypeScript scene reducer"]
+  workspace["Shared workspace service"]
 
----
+  ui --> editor --> scene --> workspace
 
-## Key Features
+  subgraph stack["Full-stack mode"]
+    api["FastAPI"]
+    logic["Python ranking, composition<br/>and scene validation"]
+    db["SQLAlchemy"]
+    sqlite[("SQLite")]
+    pg[("PostgreSQL")]
+    api --> logic --> db
+    db --> sqlite
+    db --> pg
+  end
 
-### User Authentication
+  subgraph demo["Browser-local demo mode"]
+    local["Local workspace"]
+    fixtures["Starter-room and ranking fixtures"]
+    idb[("IndexedDB")]
+    local --> fixtures
+    local --> idb
+  end
 
-Secure user registration and login experience.
-
-### Personal Preference Quiz
-
-Collects lifestyle, study habits, social preferences, and accommodation requirements.
-
-### Room Recommendation Engine
-
-Generates personalized accommodation suggestions based on quiz responses.
-
-### Room DNA Analysis
-
-Visual compatibility analysis that summarizes user preferences and living style.
-
-### Student Dashboard
-
-Allows users to manage profiles and recommendation results.
-
-### Checkout Flow
-
-Simulated booking process for selected accommodation options.
-
-### Responsive Design
-
-Optimized experience across desktop and mobile devices.
-
-### Interactive Visual Components
-
-Enhanced user engagement through animated interfaces and interactive room exploration.
-
----
-
-## Screenshots
-
-### Landing Page
-
-Screenshots can be found under: docs/screenshots/
-
----
-
-## Technology Stack
-
-### Frontend
-
-- React
-- TypeScript
-- Vite
-- Tailwind CSS
-- React Router
-
-### Backend
-
-- Express.js
-- Supabase
-
-### State Management
-
-- Zustand
-
-### UI & Animation
-
-- Framer Motion
-- Lucide React
-
-### Visual Components
-
-- React Three Fiber
-- Drei
-
----
-
-## Project Structure
-
-```
-DormVibe/
-│
-├── docs/
-│   ├── architecture/
-│   ├── testing/
-│   └── screenshots/
-│
-├── src/
-│   ├── pages/
-│   ├── components/
-│   ├── store/
-│   ├── services/
-│   └── assets/
-│
-└── README.md
+  workspace --> api
+  workspace --> local
 ```
 
----
+[System overview](docs/architecture/system-overview.md) · [Frontend architecture](docs/architecture/frontend-architecture.md) · [Scene editing contract](docs/architecture/scene-editing.md)
 
-## System Architecture
+## Engineering decisions
 
-Additional documentation can be found in:
+1. Handcrafted preference vectors and deterministic placement keep rankings and starter scenes reproducible.
+2. Python and TypeScript scene operations share geometry and lock rules covered by a common fixture corpus.
+3. An atomic compare-and-set checks the scene version in the same SQL write that persists the next version.
+4. The editor tracks the acknowledged scene, allows one pending write per project, and reloads the canonical scene after a conflict.
+5. Rendered models use catalogue dimensions. Geometry checks use catalogue dimensions, scale, and yaw to calculate room bounds.
+6. IndexedDB checks the demo version and saves the next scene in one read/write transaction.
+7. Route-level imports defer the 3D editor bundle until a visitor opens an editor.
+8. Paid generation requires explicit local opt-in. Authenticated owner checks guard generated-image retrieval.
 
-```
-- docs/architecture/system-overview.md
-- docs/architecture/frontend-architecture.md
-```
+## Technology stack
 
-Architecture diagrams are included within the architecture folder.
+| Layer | Technologies |
+| --- | --- |
+| Frontend | React, TypeScript, Vite, React Router, Zustand, and TanStack Query |
+| 3D | Three.js, React Three Fiber, and Drei |
+| Backend and storage | FastAPI, Python, SQLAlchemy, SQLite, PostgreSQL, and IndexedDB in the standalone demo |
+| Verification | Vitest, pytest, Playwright Core, Ruff, and mypy |
 
----
+PostgreSQL and Docker runtime verification await hosted CI.
 
-## My Contribution
+## Repository structure
 
-### Aditya Agrawal
+| Path | Purpose |
+| --- | --- |
+| `apps/web` | Web app, 3D editor, demo service and fixtures, Vitest tests, and Playwright workflows |
+| `apps/api` | FastAPI service, Python catalogue and scene solver, fixture generator, and pytest suites |
+| `packages/shared-types` | Reserved workspace package with a placeholder export. The shared scene contract is covered by the Python and TypeScript fixture corpus. |
+| `infra` | Local Docker Compose configuration |
+| `docs` | Architecture, engineering decisions, verification, attribution, and screenshots |
 
-Primary responsibilities included:
+## Installation
 
-- Designing the complete user journey and application flow
-- Creating UI/UX layouts and wireframes in Figma
-- Developing core frontend pages using React and TypeScript
-- Building responsive user interfaces with Tailwind CSS
-- Managing GitHub repository structure and version control
-- Coordinating user testing sessions
-- Iterating designs based on user feedback
+Use Node.js 24 and pnpm 11.4.0 from the repository root. The local verification used Node 24.14.1 and a fresh cache-backed frozen install. Online installation awaits hosted verification.
 
-### Pages Developed
-
-- Landing Page
-- Login Page
-- Personal Quiz
-- Room Recommendation
-- Room DNA Analysis
-- Checkout Flow
-- User Profile Dashboard
-
----
-
-## Team Contributions
-
-### Aditya Agrawal
-
-- UI/UX Design
-- User Flow Design
-- Frontend Development
-- Repository Management
-- User Testing
-
-### Team Member B
-
-- Backend Development
-- API Integration
-- Recommendation Logic
-
-### Team Member C
-
-- Business Model Development
-- Pitch Preparation
-- Product Ideation
-
-### Additional Team Members
-
-- Market Research
-- Financial Planning
-
----
-
-## User Testing
-
-DormVibe was evaluated by approximately 20 students and staff members.
-
-Key improvements were implemented based on feedback collected from 10 active participants, including:
-
-- Improved navigation flow
-- Simplified onboarding process
-- Enhanced room recommendation presentation
-- Better accessibility and usability
-
-Further details can be found in:
-
-```
-docs/testing/user-testing.md
+```sh
+npm install --global pnpm@11.4.0
+pnpm install --frozen-lockfile
 ```
 
----
+### Standalone demo
 
-## Development Process
+```sh
+pnpm -F web exec vite --mode demo
+# Stop the dev server before building and previewing, or use a second terminal.
+pnpm -F web exec vite build --mode demo
+pnpm -F web exec vite preview --mode demo
+```
 
-The project followed an iterative product development workflow:
+Open the loopback URL printed by Vite and choose **Explore Demo**. The static output is `apps/web/dist-demo/`. [Static deployment plan](DEPLOY.md)
 
-1. Problem Identification
-2. User Research
-3. Wireframing and UI Design
-4. Frontend Development
-5. Backend Integration
-6. User Testing
-7. Product Iteration
-8. Final Presentation
+### Full-stack application
 
----
+Create the environment from the repository root with Python 3.12. These commands use the virtual environment directly, so activation is optional.
 
-## Awards
+**POSIX**
 
-🏆 UNNC Hackathon 2026 — 2nd Place
+```sh
+python3.12 -m venv apps/api/.venv
+apps/api/.venv/bin/python -m pip install -c apps/api/constraints-py312.txt -e './apps/api[dev]'
+```
 
-🏆 UNNC Hackathon 2026 — Most Valuable Business Idea
+**Windows PowerShell**
 
----
+```powershell
+py -3.12 -m venv apps/api/.venv
+& ./apps/api/.venv/Scripts/python.exe -m pip install -c apps/api/constraints-py312.txt -e './apps/api[dev]'
+```
 
-## Future Development
+Use the application defaults for local SQLite and image storage in `apps/api`. The default API origin is `http://localhost:8000/api/v1`. Optional API overrides go in `apps/api/.env` and web overrides go in `apps/web/.env`. Keep `APP_ENV=local` and `LIVE_GENERATION_ENABLED=false`, and leave provider keys blank. [API environment example](apps/api/.env.example)
 
-Potential future enhancements include:
+Run `pnpm dev:api` and `pnpm dev:web` in separate terminals. Open [the local frontend](http://localhost:5173/) and use a guest session or create a local account. [Local API health](http://localhost:8000/api/v1/health)
 
-- AI-powered roommate compatibility scoring
-- Real-time roommate matching
-- Enhanced room visualization
-- Mobile application support
-- Recommendation personalization improvements
+## Testing
 
----
+Local verification passed **117 Vitest tests, 86 pytest tests, and two Chromium browser workflows**. Run the web checks from the repository root.
 
-## Project Status
+```sh
+pnpm -F web typecheck
+pnpm -F web test
+pnpm -F web build
+pnpm -F web exec vite build --mode demo
+node apps/web/e2e/check-artifact.mjs
+```
 
-This repository serves as a portfolio showcase of the DormVibe project and demonstrates frontend development, UI/UX design, system architecture, user testing, and product thinking.
+With the Python virtual environment active, run `python -m ruff check app tests scripts`, `python -m mypy app`, and `python -m pytest -q` from `apps/api`. The QA guide gives the exact browser, advisory, PostgreSQL, and Compose commands and records which checks still await hosted execution. [Quality assurance](docs/architecture/quality-assurance.md)
 
----
+## Contributions and project origin
 
-## Author
+DormVibe started as a five-person university hackathon team project. Aditya Agrawal led the recorded frontend, user journey, design, and repository work. Teammates contributed backend and recommendation work, business validation, and pitch development. The project record also credits later market research and financial modelling. The subsequent repository engineering and portfolio work builds on that collaboration. [Contribution record](docs/Contribution-breakdown.md)
 
-**Aditya Agrawal**
+## Limitations
 
-BSc (Hons) Computer Science with Artificial Intelligence  
-University of Nottingham Ningbo China
+- Demo layouts and rankings are fixed fixtures. Demo edits live in browser storage for the current origin. Undo and redo history lives in the active editor session.
+- Furniture geometry is approximate. The editor does not validate physical attachment, structural support, or installation safety.
+- Catalogue prices are estimates. Retailer search is an optional external action.
+- Live concept generation is disabled by default. The static demo has no live generation or account synchronisation.
+- Current browser evidence comes from desktop Chromium and emulated mobile input. Physical mobile devices, Firefox, and WebKit remain unverified. Hosted installation, registry audits, Gitleaks, PostgreSQL, and Docker remain pending.
 
-GitHub: https://github.com/bugfixer2627
+## Licence
 
-LinkedIn: https://linkedin.com/in/aditya-agrawal-316753400
+DormVibe is available under the [MIT licence](LICENSE). The standalone demo includes the DormVibe licence and copyright notice.
 
----
-
-## License
-
-Educational and portfolio use only.
+The web build includes [third-party notices](apps/web/public/THIRD_PARTY_NOTICES.txt) for bundled libraries and the vendored icon paths.

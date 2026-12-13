@@ -1,3 +1,4 @@
+// Licences for the Lucide and Feather-derived icon paths are in public/THIRD_PARTY_NOTICES.txt.
 import { createElement, forwardRef } from "react";
 
 export type LucideProps = React.SVGProps<SVGSVGElement> & {
@@ -272,3 +273,16 @@ export default {
   Zap,
 };
 
+
+export const ChevronDown = createLucideIcon([["path", { d: "m6 9 6 6 6-6" }]]);
+export const ChevronUp = createLucideIcon([["path", { d: "m6 15 6-6 6 6" }]]);
+export const Plus = createLucideIcon([["path", { d: "M12 5v14M5 12h14" }]]);
+export const Ruler = createLucideIcon([["path", { d: "M3 16 16 3l5 5L8 21zm6-6 2 2m2-6 2 2m-10 6 2 2" }]]);
+export const Clipboard = createLucideIcon([["path", { d: "M9 5H6v16h12V5h-3M9 3h6v4H9z" }]]);
+export const Printer = createLucideIcon([["path", { d: "M6 9V3h12v6M6 17H3V9h18v8h-3M6 14h12v7H6zM17 12h1" }]]);
+export const LayoutGrid = createLucideIcon([["path", { d: "M3 3h18v18H3zM3 12h18M12 3v18" }]]);
+export const RotateCcw = createLucideIcon([["path", { d: "M8 5 4 9l4 4m-4-4h9a6 6 0 0 1 0 12h-2" }]]);
+export const RotateCw = createLucideIcon([["path", { d: "m16 5 4 4-4 4m4-4h-9a6 6 0 0 0 0 12h2" }]]);
+export const Armchair = createLucideIcon([["path", { d: "M6 11V6h12v5M3 11h4v4h10v-4h4v8H3zm2 8v2m14-2v2" }]]);
+export const LockKeyhole = createLucideIcon([["path", { d: "M6 11h12v10H6zm2 0V7a4 4 0 0 1 8 0v4m-4 4v2" }]]);
+export const UnlockKeyhole = createLucideIcon([["path", { d: "M6 11h12v10H6zm2 0V7a4 4 0 0 1 7.5-2m-3.5 10v2" }]]);

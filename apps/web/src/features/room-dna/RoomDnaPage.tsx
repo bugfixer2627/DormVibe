@@ -101,7 +101,7 @@ export function RoomDnaPage() {
   }
 
   return (
-    <div style={styles.page}>
+    <div className="dv-page" style={styles.page}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 12, flexWrap: "wrap" }}>
         <div>
           <div style={{ color: "var(--c-muted)", fontSize: 12, fontWeight: 900, letterSpacing: 2 }}>
@@ -117,7 +117,8 @@ export function RoomDnaPage() {
           <Link to="/dashboard" style={{ ...styles.buttonGhost, textDecoration: "none", fontWeight: 900 }}>
             {lang === "zh" ? "返回主页" : "Back to Dashboard"}
           </Link>
-          <Link to="/survey" style={{ ...styles.button, textDecoration: "none", fontWeight: 900 }}>
+          {profile.code && <Link className="dv-action dv-primary" to="/upload">{lang === "zh" ? "创建房间" : "Create room"}</Link>}
+          <Link to="/survey" className="dv-action">
             {profile.code ? (lang === "zh" ? "重新测试" : "Retake Quiz") : lang === "zh" ? "开始测试" : "Start Quiz →"}
           </Link>
         </div>
@@ -126,7 +127,7 @@ export function RoomDnaPage() {
       <div
         style={{
           marginTop: 20,
-          background: "#18181B",
+          background: "var(--c-card)",
           border: "1px solid var(--c-card-border)",
           borderLeft: "4px solid var(--c-accent)",
           borderRadius: 18,
@@ -134,12 +135,12 @@ export function RoomDnaPage() {
         }}
       >
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 16, flexWrap: "wrap" }}>
-          <div style={{ minWidth: 260 }}>
+          <div style={{ minWidth: 0 }}>
             <div style={{ color: "var(--c-muted)", fontSize: 11, fontWeight: 900, letterSpacing: 2, textTransform: "uppercase" }}>
               {lang === "zh" ? "房间基因" : "Room DNA"}
             </div>
             <div style={{ marginTop: 10, display: "flex", alignItems: "baseline", gap: 14, flexWrap: "wrap" }}>
-              <div style={{ color: "var(--c-accent)", fontSize: 56, fontWeight: 950, letterSpacing: 12 }}>{profile.code ?? "—"}</div>
+              <div style={{ color: "var(--c-accent)", fontSize: "clamp(34px, 9vw, 56px)", fontWeight: 950, letterSpacing: 7 }}>{profile.code ?? "—"}</div>
               <div style={{ color: "var(--c-text)", fontSize: 22, fontWeight: 950 }}>{profile.personalityTitle}</div>
             </div>
             <div style={{ marginTop: 10, color: "var(--c-muted)", fontSize: 13, lineHeight: 1.7, maxWidth: 520 }}>{profile.summary}</div>
@@ -244,7 +245,7 @@ export function RoomDnaPage() {
 
       {showDetails && (
         <>
-          <div style={{ marginTop: 16, display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: 16, alignItems: "start" }}>
+          <div style={{ marginTop: 16, display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 280px), 1fr))", gap: 16, alignItems: "start" }}>
             <SectionCard title={lang === "zh" ? "风格偏好" : "Style Preferences"}>
               <div style={{ display: "grid", gap: 10 }}>
                 {profile.designPreferences.map((item) => (
@@ -287,7 +288,7 @@ export function RoomDnaPage() {
             </SectionCard>
           </div>
 
-          <div style={{ marginTop: 16, display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: 16, alignItems: "start" }}>
+          <div style={{ marginTop: 16, display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 280px), 1fr))", gap: 16, alignItems: "start" }}>
             <SectionCard title={lang === "zh" ? "风格拆解" : "Room Style Breakdown"}>
               <div style={{ display: "grid", gap: 10 }}>
                 {profile.styleBreakdown.map((item) => (
@@ -340,4 +341,3 @@ export function RoomDnaPage() {
     </div>
   );
 }
-

@@ -32,7 +32,7 @@ export function ProjectsPage() {
       });
   }, [profileId, setProfileId]);
 
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ["projects"],
     queryFn: () => api.projects.list(),
   });
@@ -84,12 +84,12 @@ export function ProjectsPage() {
 
   function nextStepHint(stageId: string) {
     const map: Record<string, { en: string; zh: string }> = {
-      room_uploaded: { en: "Next: Generate concepts", zh: "下一步：生成方案" },
-      room_dna_generated: { en: "Next: Generate concepts", zh: "下一步：生成方案" },
+      room_uploaded: { en: "Next: Arrange furniture", zh: "下一步：布置家具" },
+      room_dna_generated: { en: "Next: Arrange furniture", zh: "下一步：布置家具" },
       concepts_generated: { en: "Next: Choose a concept", zh: "下一步：选择方案" },
       design_selected: { en: "Next: Continue editing", zh: "下一步：继续编辑" },
       editing: { en: "Next: Continue editing", zh: "下一步：继续编辑" },
-      visualized_3d: { en: "Next: Generate 3D model", zh: "下一步：生成 3D 模型" },
+      visualized_3d: { en: "Next: Review layout", zh: "下一步：查看布局" },
       completed: { en: "Completed", zh: "已完成" },
     };
     const v = map[stageId] ?? { en: "Next: Continue", zh: "下一步：继续" };
@@ -100,7 +100,7 @@ export function ProjectsPage() {
   const continueProject = projects[0];
 
   return (
-    <div style={styles.page}>
+    <div className="dv-page" style={styles.page}>
       <div style={{ display: "flex", justifyContent: "space-between", gap: 14, alignItems: "flex-end", flexWrap: "wrap" }}>
         <div>
           <div style={{ color: "var(--c-muted)", fontSize: 12, fontWeight: 900, letterSpacing: 2 }}>
@@ -129,18 +129,18 @@ export function ProjectsPage() {
 
       <section style={{ marginTop: 24 }}>
         {isLoading ? (
-          <p style={styles.muted}>{lang === "zh" ? "加载中…" : "Loading…"}</p>
-        ) : error ? (
-          <p style={styles.err}>
-            {lang === "zh" ? "错误：" : "Error: "} {(error as Error).message}
+          <p role="status" style={styles.muted}>{lang === "zh" ? "加载中…" : "Loading…"}</p>
+        ) : error && !data ? (
+          <p role="alert" style={styles.err}>
+            {lang === "zh" ? "错误：" : "Error: "} {(error as Error).message} <button type="button" className="dv-action" onClick={() => void refetch()}>{lang === "zh" ? "重试" : "Try again"}</button>
           </p>
         ) : projects.length === 0 ? (
           <div style={{ ...styles.card, borderRadius: 18, padding: 22 }}>
             <div style={{ fontWeight: 950, color: "var(--c-text)", fontSize: 18 }}>{lang === "zh" ? "还没有空间" : "No spaces yet"}</div>
             <div style={{ marginTop: 10, color: "var(--c-muted)", fontSize: 14, lineHeight: 1.7, maxWidth: 720 }}>
               {lang === "zh"
-                ? "从上传房间照片开始，生成你的第一个个性化方案。"
-                : "Start by uploading your room and generating your first personalized concept."}
+                ? "输入房间尺寸，在编辑器中布置家具。"
+                : "Create a room using your measurements, then arrange furniture in the editor."}
             </div>
             <div style={{ marginTop: 14 }}>
               <Link to="/upload" style={{ ...styles.button, textDecoration: "none", display: "inline-flex", fontWeight: 900 }}>
@@ -163,7 +163,7 @@ export function ProjectsPage() {
                   const stage = metaById[continueProject.id]?.stage ?? "room_uploaded";
                   const pct = progressFor(stage);
                   return (
-                    <div style={{ marginTop: 12, display: "grid", gridTemplateColumns: "1fr auto", gap: 14, alignItems: "center" }}>
+                    <div style={{ marginTop: 12, display: "grid", gridTemplateColumns: "minmax(0, 1fr) auto", gap: 14, alignItems: "center" }}>
                       <div>
                         <div style={{ fontWeight: 950, color: "var(--c-text)", fontSize: 14 }}>{continueProject.name}</div>
                         <div style={{ marginTop: 6, display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center" }}>
@@ -194,7 +194,7 @@ export function ProjectsPage() {
               </div>
             )}
 
-            <div style={{ marginTop: 16, display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(260px, 1fr))", gap: 20 }}>
+            <div style={{ marginTop: 16, display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 260px), 1fr))", gap: 20 }}>
               {projects.map((p) => {
                 const stage = metaById[p.id]?.stage ?? "room_uploaded";
                 const pct = progressFor(stage);
@@ -299,7 +299,7 @@ export function ProjectsPage() {
                           },
                           {
                             id: "duplicate",
-                            label: lang === "zh" ? "复制" : "Duplicate",
+                            label: lang === "zh" ? "复制房间尺寸" : "Copy room dimensions",
                             onClick: () => {
                               setOpenMenuId(null);
                               duplicate.mutate({

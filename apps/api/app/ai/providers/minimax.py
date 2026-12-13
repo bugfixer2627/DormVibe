@@ -1,62 +1,46 @@
-"""
-MiniMax image generation service.
-Ported from the Node.js reference implementation.
-
-Reference API call:
-  POST https://api.minimaxi.com/v1/image_generation
-  Headers: Authorization: Bearer {MINIMAX_API_KEY}
-  Body: {
-    model: "image-01",
-    prompt: "...",
-    aspect_ratio: "16:9",
-    n: 1,
-    prompt_optimizer: false
-  }
-
-Response contains either:
-  data.image_urls[0]  — a direct URL to the image
-  data.image_base64[0] — base64 encoded image
-"""
+"""MiniMax adapter for explicitly enabled local generation."""
 
 from __future__ import annotations
 
 import base64
-import logging
-import time
-from pathlib import Path
+import json
+from typing import Literal
 
 import httpx
 
 from app.core.config import get_settings
 
-GENERATED_IMAGES_DIR = (
-    Path(__file__).parent.parent.parent.parent / "public" / "generated" / "images"
-)
-
-logger = logging.getLogger(__name__)
+MAX_IMAGE_BYTES = 8 * 1024 * 1024
+MAX_RESPONSE_BYTES = 4 * ((MAX_IMAGE_BYTES + 2) // 3) + 16 * 1024
+_ALLOWED_BASE_URLS = {"https://api.minimaxi.com/v1", "https://api.minimax.io/v1"}
 
 
-def get_minimax_client() -> httpx.Client:
+class ImageGenerationUnavailable(RuntimeError):
+    pass
+
+
+class ImageGenerationFailed(RuntimeError):
+    pass
+
+
+def image_media_type(image: bytes) -> Literal["image/png", "image/jpeg"] | None:
+    if image.startswith(b"\x89PNG\r\n\x1a\n"):
+        return "image/png"
+    if image.startswith(b"\xff\xd8\xff"):
+        return "image/jpeg"
+    return None
+
+
+def generate_room_image(prompt: str) -> bytes:
     settings = get_settings()
-    if not settings.minimax_api_key:
-        raise ValueError(
-            "MINIMAX_API_KEY is not set in environment. Add it to apps/api/.env"
-        )
-    return httpx.Client(
-        base_url=settings.minimax_base_url,
-        headers={
-            "Content-Type": "application/json",
-            "Authorization": f"Bearer {settings.minimax_api_key}",
-        },
-        timeout=120.0,
-    )
-
-
-def generate_room_image(
-    prompt: str,
-    session_id: str,
-) -> str:
-    client = get_minimax_client()
+    base_url = settings.minimax_base_url.rstrip("/")
+    if (
+        settings.app_env != "local"
+        or not settings.live_generation_enabled
+        or not settings.minimax_api_key.strip()
+        or base_url not in _ALLOWED_BASE_URLS
+    ):
+        raise ImageGenerationUnavailable("Room image generation is unavailable")
 
     payload = {
         "model": "image-01",
@@ -64,78 +48,49 @@ def generate_room_image(
         "aspect_ratio": "16:9",
         "n": 1,
         "prompt_optimizer": False,
+        "response_format": "base64",
     }
-
-    logger.info("Calling MiniMax image generation")
-    logger.info("Base URL: %s", get_settings().minimax_base_url)
-    logger.info("Prompt: %s...", prompt[:100])
-
+    headers = {
+        "Authorization": f"Bearer {settings.minimax_api_key}",
+        "Accept-Encoding": "identity",
+    }
     try:
-        response = client.post("/image_generation", json=payload)
-    except Exception as e:
-        logger.error("HTTP request to MiniMax failed: %s", e)
-        raise RuntimeError(f"Cannot reach MiniMax API: {e}")
+        with (
+            httpx.Client(
+                base_url=base_url,
+                headers=headers,
+                timeout=httpx.Timeout(45.0, connect=5.0),
+                follow_redirects=False,
+                trust_env=False,
+            ) as client,
+            client.stream("POST", "/image_generation", json=payload) as response,
+        ):
+            response.raise_for_status()
+            if (
+                response.headers.get("content-type", "").split(";")[0].strip().lower()
+                != "application/json"
+                or response.headers.get("content-encoding", "identity").lower() != "identity"
+            ):
+                raise ValueError("Unexpected provider response format")
 
-    logger.info("MiniMax response status: %s", response.status_code)
-    logger.info("MiniMax response body: %s", response.text[:500])
+            result = bytearray()
+            for chunk in response.iter_raw(chunk_size=64 * 1024):
+                result.extend(chunk)
+                if len(result) > MAX_RESPONSE_BYTES:
+                    raise ValueError("Provider response exceeded size limit")
 
-    if response.status_code != 200:
-        raise RuntimeError(
-            f"MiniMax returned HTTP {response.status_code}. Body: {response.text[:300]}"
-        )
-
-    try:
-        body = response.json()
-    except Exception:
-        raise RuntimeError(
-            f"MiniMax returned non-JSON response: {response.text[:300]}"
-        )
-
-    base_resp = body.get("base_resp", {})
-    status_code = base_resp.get("status_code", 0)
-    if status_code != 0:
-        raise RuntimeError(
-            f"MiniMax API error {status_code}: {base_resp.get('status_msg', 'Unknown error')}. "
-            f"Full response: {str(body)[:500]}"
-        )
-
-    data = body.get("data") or {}
-    direct_url: str | None = (
-        (data.get("image_urls") or [None])[0]
-        or data.get("image_url")
-        or (body.get("image_urls") or [None])[0]
-        or body.get("image_url")
-    )
-
-    base64_data: str | None = (
-        (data.get("image_base64") or [None])[0]
-        or data.get("base64")
-        or (body.get("image_base64") or [None])[0]
-        or body.get("base64")
-    )
-
-    if not direct_url and not base64_data:
-        raise RuntimeError(
-            f"MiniMax gave no image. Full response keys: {list(body.keys())}. "
-            f"Data keys: {list(data.keys())}. "
-            f"Full body: {str(body)[:500]}"
-        )
-
-    GENERATED_IMAGES_DIR.mkdir(parents=True, exist_ok=True)
-    filename = f"{session_id}-room-{int(time.time())}.png"
-    file_path = GENERATED_IMAGES_DIR / filename
-
-    if direct_url:
-        logger.info("Downloading image from: %s", direct_url)
-        image_response = httpx.get(direct_url, timeout=60.0)
-        image_response.raise_for_status()
-        file_path.write_bytes(image_response.content)
-    elif base64_data:
-        logger.info("Saving base64 image")
-        file_path.write_bytes(base64.b64decode(base64_data))
-
-    logger.info("Image saved to: %s", file_path)
-    return f"/generated/images/{filename}"
+        body = json.loads(result)
+        if body["base_resp"]["status_code"] != 0:
+            raise ValueError("Provider rejected generation")
+        images = body["data"]["image_base64"]
+        if not isinstance(images, list) or len(images) != 1 or not isinstance(images[0], str):
+            raise ValueError("Expected one inline image")
+        image = base64.b64decode(images[0], validate=True)
+        if len(image) > MAX_IMAGE_BYTES or image_media_type(image) is None:
+            raise ValueError("Unsupported image format or size")
+    except (httpx.HTTPError, ValueError, KeyError, TypeError):
+        raise ImageGenerationFailed("Room image generation failed") from None
+    return image
 
 
 def build_room_transform_prompt(

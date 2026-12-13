@@ -16,11 +16,9 @@ RUN python -m venv /opt/venv
 ENV PATH="/opt/venv/bin:$PATH"
 
 WORKDIR /build
-COPY pyproject.toml ./
+COPY pyproject.toml constraints-py312.txt ./
 COPY app ./app
-RUN pip install --upgrade pip \
-    && pip install -e ".[dev]" \
-    && pip install hypothesis
+RUN python -m pip install -c constraints-py312.txt .
 
 # --- Stage 2: runtime --------------------------------------------------------
 FROM python:3.12-slim AS runtime
@@ -28,7 +26,8 @@ FROM python:3.12-slim AS runtime
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PATH="/opt/venv/bin:$PATH" \
-    APP_ENV=local \
+    APP_ENV=production \
+    LIVE_GENERATION_ENABLED=false \
     APP_LOG_LEVEL=info \
     APP_BASE_URL=http://localhost:8000 \
     DATABASE_URL=sqlite:////data/dormvibe.db \
@@ -40,7 +39,7 @@ COPY --from=builder /opt/venv /opt/venv
 
 # Non-root user. /data is a mounted volume for SQLite + storage.
 RUN useradd --create-home --shell /bin/bash app \
-    && mkdir -p /data/storage \
+    && install -d -m 0700 /data/storage \
     && chown -R app:app /data
 USER app
 

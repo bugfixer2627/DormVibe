@@ -4,44 +4,193 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  LIVE_GENERATION_ENABLED: 'false'
+  PYTHON_DOTENV_DISABLED: '1'
 
 jobs:
   web:
-    name: web · typecheck · test · build
+    name: Frontend, builds and Chromium
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          version: 9
-      - uses: actions/setup-node@v4
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 20
-          cache: pnpm
+          node-version: 24
+          package-manager-cache: false
+      - run: npm install --global pnpm@11.4.0
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
       - run: pnpm install --frozen-lockfile
+      - run: python -m pip install -c apps/api/constraints-py312.txt -e './apps/api[dev]'
+      - run: python -m pip check
       - run: pnpm -F web typecheck
       - run: pnpm -F web test
       - run: pnpm -F web build
+        env:
+          VITE_API_BASE_URL: http://127.0.0.1:18730/api/v1
+      - run: pnpm -F web exec vite build --mode demo
+      - run: node apps/web/e2e/check-artifact.mjs
+      - run: pnpm -F web exec playwright-core install --with-deps chromium
+      - run: pnpm -F web test:e2e:demo
+      - run: pnpm -F web test:e2e:stack
 
   api:
-    name: api · ruff · mypy · pytest
+    name: Backend and fixture reproducibility
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: apps/api
+    timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          python-version: "3.12"
-      - name: Install dependencies
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -c apps/api/constraints-py312.txt -e './apps/api[dev]'
+      - run: python -m pip check
+      - working-directory: apps/api
         run: |
-          python -m pip install --upgrade pip
-          pip install -e ".[dev]"
-          pip install hypothesis
-      - name: Ruff
-        run: ruff check app tests
-      - name: Mypy
-        run: mypy app
-      - name: Pytest
-        run: pytest -q
+          python -m ruff check app tests scripts
+          python -m mypy app
+          python -m pytest -q
+          python scripts/build_demo_fixtures.py
+          git diff --exit-code -- ../web/src/features/demo/fixtures.json
+
+  dependencies:
+    name: Registry and independent advisory gates
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: npm install --global pnpm@11.4.0
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - run: pnpm install --frozen-lockfile
+      - run: python -m pip install -c apps/api/constraints-py312.txt -e './apps/api[dev]'
+      - run: python -m pip check
+      - run: python -m venv /tmp/dormvibe-audit
+      - run: /tmp/dormvibe-audit/bin/pip install pip-audit==2.10.0
+      - name: Run all advisory sources
+        shell: bash
+        run: |
+          failed=0
+          pnpm audit --json || failed=1
+          pnpm audit --prod --json || failed=1
+          python apps/api/scripts/audit_npm_osv.py || failed=1
+          /tmp/dormvibe-audit/bin/pip-audit --no-deps --disable-pip --strict \
+            -r apps/api/constraints-py312.txt || failed=1
+          exit "$failed"
+
+  secrets:
+    name: Gitleaks history and proposed source
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify official release and scan with redaction
+        shell: bash
+        run: |
+          scanner="$(mktemp -d)"
+          archive=gitleaks_8.30.0_linux_x64.tar.gz
+          curl --proto '=https' --fail --silent --show-error --location --max-time 90 \
+            "https://github.com/gitleaks/gitleaks/releases/download/v8.30.0/$archive" \
+            -o "$scanner/$archive"
+          printf '%s  %s\n' '79a3ab579b53f71efd634f3aaf7e04a0fa0cf206b7ed434638d1547a2470a66e' \
+            "$scanner/$archive" | sha256sum --check
+          tar -xzf "$scanner/$archive" -C "$scanner" gitleaks
+          tree="$(mktemp -d)"
+          git archive --format=tar HEAD | tar -xf - -C "$tree"
+          failed=0
+          "$scanner/gitleaks" git --redact=100 --no-banner --log-opts='--all --full-history' . || failed=1
+          "$scanner/gitleaks" dir --redact=100 --no-banner "$tree" || failed=1
+          exit "$failed"
+
+  postgres:
+    name: PostgreSQL transactions and compatibility
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: dormvibe
+          POSTGRES_PASSWORD: disposable-qa-only
+          POSTGRES_DB: dormvibe_qa
+        ports:
+          - 127.0.0.1:5432:5432
+        options: >-
+          --health-cmd "pg_isready -U dormvibe -d dormvibe_qa"
+          --health-interval 5s --health-timeout 3s --health-retries 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -c apps/api/constraints-py312.txt -e './apps/api[dev]'
+      - run: python -m pip check
+      - working-directory: apps/api
+        env:
+          DORMVIBE_QA_POSTGRES_URL: postgresql+psycopg://dormvibe:disposable-qa-only@127.0.0.1:5432/dormvibe_qa
+        run: |
+          python -m pytest -q tests/postgres_integration.py tests/test_scene_persistence.py \
+            tests/test_recompose_endpoint.py tests/test_auth_refresh.py
+
+  docker:
+    name: Disposable Compose build and smoke
+    runs-on: ubuntu-latest
+    timeout-minutes: 22
+    env:
+      COMPOSE_PROJECT_NAME: dormvibe-qa
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build and start with Compose
+        run: docker compose -f infra/docker-compose.yml up --build --wait --wait-timeout 120
+      - name: Check service access, runtime identity and project creation
+        shell: bash
+        run: |
+          compose=(docker compose -f infra/docker-compose.yml)
+          curl --fail --silent --show-error --retry 12 --retry-connrefused http://127.0.0.1:5173/ > /dev/null
+          api=http://127.0.0.1:8000/api/v1
+          curl --fail --silent --show-error "$api/health" | jq -e '.status == "ok"'
+          "${compose[@]}" exec -T api sh -ec '
+            test "$(id -u)" != 0
+            test -w /data/storage
+            test "$LIVE_GENERATION_ENABLED" = false
+            test -z "${MINIMAX_API_KEY:-}"
+          '
+          test "$("${compose[@]}" port web 5173)" = '127.0.0.1:5173'
+          test "$("${compose[@]}" port api 8000)" = '127.0.0.1:8000'
+          test "$("${compose[@]}" port postgres 5432)" = '127.0.0.1:5432'
+          token="$(curl -fsS -X POST "$api/auth/guest" | jq -er '.tokens.accessToken')"
+          id="$(curl -fsS -H "Authorization: Bearer $token" -H 'Content-Type: application/json' \
+            -d '{"name":"Compose QA"}' "$api/projects" | jq -er '.id')"
+          curl -fsS -H "Authorization: Bearer $token" "$api/projects/$id" | jq -e '.scene.version == 1'
+      - name: Show frontend startup diagnostics on failure
+        if: failure()
+        run: docker compose -f infra/docker-compose.yml logs --no-color --tail 30 web
+      - name: Remove QA containers and volumes
+        if: always()
+        run: docker compose -f infra/docker-compose.yml down --volumes --remove-orphans

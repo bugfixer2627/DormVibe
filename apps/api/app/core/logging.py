@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import logging
 
-from pythonjsonlogger import jsonlogger
+from pythonjsonlogger.json import JsonFormatter
 
 
 def configure_logging(level: str = "info") -> None:
@@ -10,7 +10,7 @@ def configure_logging(level: str = "info") -> None:
     root.setLevel(level.upper())
     handler = logging.StreamHandler()
     handler.setFormatter(
-        jsonlogger.JsonFormatter(  # type: ignore[attr-defined]
+        JsonFormatter(
             "%(asctime)s %(levelname)s %(name)s %(message)s",
             rename_fields={"asctime": "ts", "levelname": "level"},
         )

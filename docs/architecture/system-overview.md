@@ -1,113 +1,17 @@
+# DormVibe system overview
 
-# DormVibe System Overview
+DormVibe turns lifestyle preferences and room dimensions into furniture recommendations and editable 3D scenes. The frontend supports two workspace implementations with common editor and shopping routes.
 
-DormVibe is a student accommodation discovery platform designed to help university students identify housing options that match their lifestyle, personality, and community preferences.
+| Mode | Journey | Data and compute |
+| --- | --- | --- |
+| Full-stack | Guest or registered session, lifestyle quiz, Room DNA, measured room, editor, and shopping list | FastAPI serves profiles, projects and catalogue operations. Python derives preference vectors, ranks furniture and composes layouts. SQLAlchemy persists accounts and project scenes. |
+| Standalone demo | Anonymous entry, three furnished examples, editor, and shopping list | A local workspace reads deterministic Python-generated fixtures. IndexedDB stores versioned room edits per example. Vite bundles the client without the full-stack workspace. |
 
-The platform combines preference collection, recommendation logic, and personalized room analysis into a single user experience.
+## Backend boundaries
 
+- FastAPI starts a local SQLite database by default and seeds the catalogue. A PostgreSQL profile uses the same SQLAlchemy models and JSON scene representation. The PostgreSQL startup path enables pgvector for vector-typed columns. Catalogue ranking currently computes cosine similarity in Python for both databases.
+- A scene mutation validates operations and writes through a version predicate in a single statement. A stale write returns HTTP 409. Undo and redo restore a previous scene as a new version.
+- The optional MiniMax endpoint builds a text prompt from preferences. Live generation is off by default and requires explicit local configuration plus a registered account. The app serves saved generated images through an owner-checked route. Reference photos are kept in browser memory and are excluded from the generation payload.
+- Container and PostgreSQL runtime gates are defined in CI and await hosted execution.
 
----
-
-## System Flow
-
-Landing Page
-
-↓
-
-User Authentication
-
-↓
-
-Personal Preference Quiz
-
-↓
-
-Recommendation Processing
-
-↓
-
-Room Recommendation Results
-
-↓
-
-Room DNA Analysis
-
-↓
-
-Checkout Flow
-
-↓
-
-Profile Dashboard
-
----
-
-## Architecture Overview
-
-### Frontend Layer
-
-Responsible for:
-
-- User interface rendering
-- User interactions
-- State management
-- Routing and navigation
-
-Technologies:
-
-- React
-- TypeScript
-- Vite
-- Tailwind CSS
-- Zustand
-
----
-
-### Backend Layer
-
-Responsible for:
-
-- API endpoints
-- Authentication workflows
-- Business logic
-- Data processing
-
-Technologies:
-
-- Express.js
-- Node.js
-
----
-
-### Database Layer
-
-Responsible for:
-
-- User account storage
-- Quiz response storage
-- Recommendation persistence
-
-Technology:
-
-- Supabase
-
----
-
-## Development Workflow
-
-1. User completes onboarding quiz
-2. Quiz data is processed
-3. Recommendation results are generated
-4. Room DNA analysis is created
-5. User explores accommodation options
-6. User proceeds through checkout flow
-7. Data is stored and accessible through the profile dashboard
-
----
-
-## Deployment
-
-Frontend deployment was originally hosted on Vercel during development and demonstration stages.
-
-This repository is maintained as a portfolio showcase of the project architecture, frontend implementation, and product design process.
-
+[Frontend architecture](frontend-architecture.md) · [Scene editing contract](scene-editing.md) · [Demo fixtures and persistence](portfolio-demo.md) · [Quality assurance](quality-assurance.md)

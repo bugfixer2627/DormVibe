@@ -120,8 +120,9 @@ def logout(body: RefreshRequest, db: DbSession) -> None:
     except jwt.InvalidTokenError:
         return None
     jti = payload.get("jti")
-    if isinstance(jti, str):
-        IdentityService(db).logout(jti=jti)
+    user_id = payload.get("sub")
+    if isinstance(jti, str) and isinstance(user_id, str):
+        IdentityService(db).logout(jti=jti, user_id=user_id)
     return None
 
 

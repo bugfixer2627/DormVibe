@@ -57,3 +57,61 @@ def test_logout_is_idempotent_for_bad_token(test_app_client: TestClient) -> None
 
 def test_refresh_rejects_invalid_token(test_app_client: TestClient) -> None:
     assert _refresh(test_app_client, "not-a-jwt").status_code == 401
+
+
+def test_concurrent_refresh_consumes_token_once(test_app_client, monkeypatch):
+    from concurrent.futures import ThreadPoolExecutor
+    from threading import Barrier
+
+    from app.contexts.identity.infrastructure.refresh_token_repository import RefreshTokenRepository
+
+    original = RefreshTokenRepository.rotate
+    barrier = Barrier(2, timeout=8)
+    token = _register(test_app_client)["refreshToken"]
+
+    def rotate(repo, **kwargs):
+        barrier.wait()
+        return original(repo, **kwargs)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(RefreshTokenRepository, "rotate", rotate)
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            requests = [pool.submit(_refresh, test_app_client, token) for _ in range(2)]
+            responses = [work.result(timeout=15) for work in requests]
+
+    assert sorted(r.status_code for r in responses) == [200, 401]
+    successor = next(r.json()["refreshToken"] for r in responses if r.status_code == 200)
+    # This application treats both replay and a simultaneous duplicate as revocation.
+    assert _refresh(test_app_client, successor).status_code == 401
+
+
+def test_successor_insert_failure_rolls_back_consumption(test_app_client, monkeypatch):
+    import pytest
+    from sqlalchemy.exc import IntegrityError
+
+    from app.contexts.identity.application.tokens import decode
+    from app.contexts.identity.infrastructure.refresh_token_repository import RefreshTokenRepository
+
+    token = _register(test_app_client)["refreshToken"]
+    original_jti = decode(token, expected_type="refresh")["jti"]
+    stage = RefreshTokenRepository._stage
+
+    def duplicate(repo, *, jti, user_id, expires_at):
+        stage(repo, jti=original_jti, user_id=user_id, expires_at=expires_at)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(RefreshTokenRepository, "_stage", duplicate)
+        with pytest.raises(IntegrityError):
+            _refresh(test_app_client, token)
+
+    assert _refresh(test_app_client, token).status_code == 200
+
+
+def test_replay_and_logout_are_isolated_to_the_token_owner(test_app_client):
+    owner = _register(test_app_client)["refreshToken"]
+    other = _register(test_app_client, "other@example.com")["refreshToken"]
+    successor = _refresh(test_app_client, owner).json()["refreshToken"]
+    assert test_app_client.post("/api/v1/auth/logout", json={"refreshToken": owner}).status_code == 204
+    assert _refresh(test_app_client, owner).status_code == 401
+    assert _refresh(test_app_client, successor).status_code == 401
+    assert _refresh(test_app_client, other).status_code == 200

@@ -19,7 +19,7 @@ const python = existsSync(venvPython) ? venvPython : "python";
 if (python === "python") {
   console.error(
     "[dev] apps/api/.venv not found — falling back to `python` on PATH. " +
-      "If this fails, create the venv per README → First-time setup.",
+      "If this fails, create the virtual environment using the README installation instructions.",
   );
 }
 

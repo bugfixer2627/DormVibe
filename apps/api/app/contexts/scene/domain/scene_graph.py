@@ -1,8 +1,8 @@
 """Scene Graph: the canonical data model for a designed room.
 
 This is the highest-traffic type in the system. Both backend (truth) and frontend
-(optimistic) operate on the same shape. TypeScript types are generated from this
-module via the OpenAPI pipeline; Zod is hand-mirrored.
+(preview) operate on the same shape. The TypeScript mirror and Python reducer
+share scene operation fixtures to check their contract.
 
 Schema versioning rule: any breaking change bumps `Scene.schema_version` and ships
 with a migration for stored scenes.

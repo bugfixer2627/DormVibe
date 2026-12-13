@@ -16,23 +16,25 @@ class ProjectCreate(BaseModel):
     room_height_m: float = Field(default=2.6, gt=0, le=6, alias="roomHeightM")
 
 
-class SceneUpdate(BaseModel):
+class VersionedSceneRequest(BaseModel):
+    model_config = ConfigDict(populate_by_name=True)
+    expected_version: int = Field(alias="expectedVersion", ge=1)
+
+
+class SceneUpdate(VersionedSceneRequest):
     scene: Scene
 
 
-class RecomposeRequest(BaseModel):
-    model_config = ConfigDict(populate_by_name=True)
+class RecomposeRequest(VersionedSceneRequest):
     style: str = Field(default="cozy", max_length=40)
     profile_id: str | None = Field(default=None, alias="profileId")
     preserve_locked: bool = Field(default=True, alias="preserveLocked")
 
 
-class EditsRequest(BaseModel):
+class EditsRequest(VersionedSceneRequest):
     """Apply one or more ops in order. `expectedVersion` enforces optimistic
     concurrency — clients send the version their state was based on."""
 
-    model_config = ConfigDict(populate_by_name=True)
-    expected_version: int = Field(alias="expectedVersion", ge=1)
     ops: list[Any] = Field(min_length=1, description="List of EditOp objects")
 
 

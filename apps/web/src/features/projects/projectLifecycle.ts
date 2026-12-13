@@ -12,13 +12,13 @@ export const PROJECT_STAGES: Array<{
   label: string;
   description: string;
 }> = [
-  { id: "room_uploaded", label: "Room Uploaded", description: "Room photo and baseline details captured." },
+  { id: "room_uploaded", label: "Room Created", description: "Room dimensions recorded." },
   { id: "room_dna_generated", label: "Room DNA Generated", description: "Personalization profile is available." },
   { id: "concepts_generated", label: "Concepts Generated", description: "Initial design concepts created." },
   { id: "design_selected", label: "Design Selected", description: "A concept has been chosen to develop." },
   { id: "editing", label: "Editing", description: "Layout and items being refined." },
   { id: "visualized_3d", label: "3D Visualization", description: "Experience the room in 3D and export previews." },
-  { id: "completed", label: "Completed", description: "Project is ready to live in." },
+  { id: "completed", label: "Completed", description: "Room plan marked complete." },
 ];
 
 export function stageIndex(stage: ProjectStage) {
@@ -31,4 +31,3 @@ export function stageIndex(stage: ProjectStage) {
 export function maxStage(a: ProjectStage, b: ProjectStage): ProjectStage {
   return stageIndex(a) >= stageIndex(b) ? a : b;
 }
-

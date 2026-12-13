@@ -1,0 +1,858 @@
+{
+  "catalog": [
+    {
+      "id": "bed-double",
+      "name": "Double Bed Frame",
+      "category": "bed",
+      "color": "#D6A76B",
+      "widthM": 1.4,
+      "depthM": 2.0,
+      "heightM": 0.5,
+      "priceCny": 1899.0,
+      "retailerUrl": "https://item.taobao.com/search?q=double+bed+wooden+frame"
+    },
+    {
+      "id": "bed-platform",
+      "name": "Platform Bed",
+      "category": "bed",
+      "color": "#374151",
+      "widthM": 1.6,
+      "depthM": 2.1,
+      "heightM": 0.35,
+      "priceCny": 2199.0,
+      "retailerUrl": "https://item.taobao.com/search?q=platform+bed+minimalist"
+    },
+    {
+      "id": "bed-single",
+      "name": "Single Bed",
+      "category": "bed",
+      "color": "#fef3c7",
+      "widthM": 1.0,
+      "depthM": 2.0,
+      "heightM": 0.5,
+      "priceCny": 1299.0,
+      "retailerUrl": "https://item.taobao.com/search?q=single+bed+dorm"
+    },
+    {
+      "id": "bedside-table",
+      "name": "Bedside Table",
+      "category": "storage",
+      "color": "#E5E7EB",
+      "widthM": 0.45,
+      "depthM": 0.4,
+      "heightM": 0.55,
+      "priceCny": 299.0,
+      "retailerUrl": "https://item.taobao.com/search?q=bedside+table+nightstand"
+    },
+    {
+      "id": "chair-black",
+      "name": "Black Chair",
+      "category": "chair",
+      "color": "#374151",
+      "widthM": 0.5,
+      "depthM": 0.5,
+      "heightM": 0.9,
+      "priceCny": 349.0,
+      "retailerUrl": "https://item.taobao.com/search?q=black+office+chair"
+    },
+    {
+      "id": "chair-pink",
+      "name": "Pink Accent Chair",
+      "category": "chair",
+      "color": "#FCA5A5",
+      "widthM": 0.7,
+      "depthM": 0.65,
+      "heightM": 0.9,
+      "priceCny": 599.0,
+      "retailerUrl": "https://item.taobao.com/search?q=pink+accent+armchair"
+    },
+    {
+      "id": "chair-wood",
+      "name": "Wooden Dining Chair",
+      "category": "chair",
+      "color": "#B45309",
+      "widthM": 0.45,
+      "depthM": 0.45,
+      "heightM": 0.85,
+      "priceCny": 249.0,
+      "retailerUrl": "https://item.taobao.com/search?q=wooden+dining+chair"
+    },
+    {
+      "id": "chest-drawers",
+      "name": "Chest of Drawers",
+      "category": "storage",
+      "color": "#D6A76B",
+      "widthM": 0.8,
+      "depthM": 0.45,
+      "heightM": 1.1,
+      "priceCny": 699.0,
+      "retailerUrl": "https://item.taobao.com/search?q=chest+of+drawers+bedroom"
+    },
+    {
+      "id": "desk-corner",
+      "name": "Corner Desk",
+      "category": "desk",
+      "color": "#92400E",
+      "widthM": 1.6,
+      "depthM": 1.2,
+      "heightM": 0.75,
+      "priceCny": 899.0,
+      "retailerUrl": "https://item.taobao.com/search?q=corner+study+desk"
+    },
+    {
+      "id": "desk-lamp",
+      "name": "Desk Lamp",
+      "category": "lamp",
+      "color": "#FDE68A",
+      "widthM": 0.15,
+      "depthM": 0.3,
+      "heightM": 0.4,
+      "priceCny": 129.0,
+      "retailerUrl": "https://item.taobao.com/search?q=LED+desk+lamp+study"
+    },
+    {
+      "id": "desk-oak",
+      "name": "Oak Desk",
+      "category": "desk",
+      "color": "#d6a76b",
+      "widthM": 1.4,
+      "depthM": 0.6,
+      "heightM": 0.75,
+      "priceCny": 699.0,
+      "retailerUrl": "https://item.taobao.com/search?q=oak+study+desk"
+    },
+    {
+      "id": "desk-white",
+      "name": "White Minimalist Desk",
+      "category": "desk",
+      "color": "#F9FAFB",
+      "widthM": 1.2,
+      "depthM": 0.55,
+      "heightM": 0.75,
+      "priceCny": 599.0,
+      "retailerUrl": "https://item.taobao.com/search?q=white+minimalist+desk"
+    },
+    {
+      "id": "lamp-floor",
+      "name": "Floor Lamp",
+      "category": "lamp",
+      "color": "#fde68a",
+      "widthM": 0.3,
+      "depthM": 0.3,
+      "heightM": 1.6,
+      "priceCny": 199.0,
+      "retailerUrl": "https://item.taobao.com/search?q=floor+lamp+warm"
+    },
+    {
+      "id": "mirror-full",
+      "name": "Full-Length Mirror",
+      "category": "decor",
+      "color": "#E5E7EB",
+      "widthM": 0.6,
+      "depthM": 0.05,
+      "heightM": 1.6,
+      "priceCny": 299.0,
+      "retailerUrl": "https://item.taobao.com/search?q=full+length+standing+mirror"
+    },
+    {
+      "id": "pendant-light",
+      "name": "Pendant Light",
+      "category": "lamp",
+      "color": "#FEF3C7",
+      "widthM": 0.3,
+      "depthM": 0.3,
+      "heightM": 0.3,
+      "priceCny": 199.0,
+      "retailerUrl": "https://item.taobao.com/search?q=pendant+ceiling+light"
+    },
+    {
+      "id": "plant-large",
+      "name": "Large Indoor Plant",
+      "category": "decor",
+      "color": "#16A34A",
+      "widthM": 0.4,
+      "depthM": 0.4,
+      "heightM": 1.2,
+      "priceCny": 159.0,
+      "retailerUrl": "https://item.taobao.com/search?q=large+indoor+plant+monstera"
+    },
+    {
+      "id": "rug-round",
+      "name": "Round Rug",
+      "category": "rug",
+      "color": "#f9a8d4",
+      "widthM": 1.5,
+      "depthM": 1.5,
+      "heightM": 0.02,
+      "priceCny": 259.0,
+      "retailerUrl": "https://item.taobao.com/search?q=pink+round+rug"
+    },
+    {
+      "id": "shelf-tall",
+      "name": "Tall Shelf",
+      "category": "shelf",
+      "color": "#a78bfa",
+      "widthM": 0.8,
+      "depthM": 0.3,
+      "heightM": 1.8,
+      "priceCny": 459.0,
+      "retailerUrl": "https://item.taobao.com/search?q=tall+bookshelf"
+    },
+    {
+      "id": "sofa-cream",
+      "name": "Cream Loveseat",
+      "category": "sofa",
+      "color": "#FEF3C7",
+      "widthM": 1.4,
+      "depthM": 0.7,
+      "heightM": 0.75,
+      "priceCny": 1599.0,
+      "retailerUrl": "https://item.taobao.com/search?q=cream+loveseat+sofa"
+    },
+    {
+      "id": "sofa-grey",
+      "name": "Grey Sectional",
+      "category": "sofa",
+      "color": "#6B7280",
+      "widthM": 2.2,
+      "depthM": 0.9,
+      "heightM": 0.8,
+      "priceCny": 2499.0,
+      "retailerUrl": "https://item.taobao.com/search?q=grey+sectional+sofa"
+    },
+    {
+      "id": "sofa-mauve",
+      "name": "Mauve Sofa",
+      "category": "sofa",
+      "color": "#c4b5fd",
+      "widthM": 1.6,
+      "depthM": 0.8,
+      "heightM": 0.8,
+      "priceCny": 1899.0,
+      "retailerUrl": "https://item.taobao.com/search?q=mauve+sofa"
+    },
+    {
+      "id": "sofa-teal",
+      "name": "Teal Sofa",
+      "category": "sofa",
+      "color": "#5eead4",
+      "widthM": 1.6,
+      "depthM": 0.8,
+      "heightM": 0.8,
+      "priceCny": 1799.0,
+      "retailerUrl": "https://item.taobao.com/search?q=teal+sofa"
+    },
+    {
+      "id": "wardrobe-dark",
+      "name": "Dark Wardrobe",
+      "category": "wardrobe",
+      "color": "#1F2937",
+      "widthM": 1.2,
+      "depthM": 0.6,
+      "heightM": 2.1,
+      "priceCny": 1599.0,
+      "retailerUrl": "https://item.taobao.com/search?q=dark+wood+wardrobe"
+    },
+    {
+      "id": "wardrobe-white",
+      "name": "White Wardrobe",
+      "category": "wardrobe",
+      "color": "#F9FAFB",
+      "widthM": 1.0,
+      "depthM": 0.55,
+      "heightM": 2.0,
+      "priceCny": 1299.0,
+      "retailerUrl": "https://item.taobao.com/search?q=white+wardrobe+closet"
+    }
+  ],
+  "rooms": [
+    {
+      "id": "cozy-dorm",
+      "name": "Cozy Dorm",
+      "nameZh": "温馨宿舍",
+      "style": "cozy",
+      "sampleDna": "COWM",
+      "intro": "Warm textiles and a quiet corner for reading.",
+      "introZh": "暖色织物和安静的阅读角。",
+      "scene": {
+        "schemaVersion": 1,
+        "room": {
+          "widthM": 4.2,
+          "depthM": 4.6,
+          "heightM": 2.65
+        },
+        "items": [
+          {
+            "id": "cozy-dorm-rug-round",
+            "catalogId": "rug-round",
+            "name": "Round Rug",
+            "position": {
+              "x": -1.05,
+              "y": 0.0,
+              "z": 0.55
+            },
+            "rotationYRad": 0.0,
+            "scale": 1.0,
+            "locked": false
+          },
+          {
+            "id": "cozy-dorm-bed-single",
+            "catalogId": "bed-single",
+            "name": "Single Bed",
+            "position": {
+              "x": 1.05,
+              "y": 0.0,
+              "z": -1.7249999999999999
+            },
+            "rotationYRad": -1.5707963267948966,
+            "scale": 1.0,
+            "locked": false
+          },
+          {
+            "id": "cozy-dorm-sofa-mauve",
+            "catalogId": "sofa-mauve",
+            "name": "Mauve Sofa",
+            "position": {
+              "x": -1.05,
+              "y": 0.0,
+              "z": 1.8499999999999999
+            },
+            "rotationYRad": 3.141592653589793,
+            "scale": 1.0,
+            "locked": false
+          },
+          {
+            "id": "cozy-dorm-bedside-table",
+            "catalogId": "bedside-table",
+            "name": "Bedside Table",
+            "position": {
+              "x": 1.85,
+              "y": 0.0,
+              "z": -0.575
+            },
+            "rotationYRad": -1.5707963267948966,
+            "scale": 1.0,
+            "locked": false
+          },
+          {
+            "id": "cozy-dorm-plant-large",
+            "catalogId": "plant-large",
+            "name": "Large Indoor Plant",
+            "position": {
+              "x": 0.0,
+              "y": 0.0,
+              "z": 2.05
+            },
+            "rotationYRad": 3.141592653589793,
+            "scale": 1.0,
+            "locked": false
+          },
+          {
+            "id": "cozy-dorm-lamp-floor",
+            "catalogId": "lamp-floor",
+            "name": "Floor Lamp",
+            "position": {
+              "x": -0.05,
+              "y": 0.0,
+              "z": 1.05
+            },
+            "rotationYRad": 0.0,
+            "scale": 1.0,
+            "locked": false
+          }
+        ],
+        "version": 1
+      },
+      "recommendations": [
+        {
+          "id": "bed-single",
+          "distance": 0.26251279
+        },
+        {
+          "id": "chair-pink",
+          "distance": 0.28381409
+        },
+        {
+          "id": "sofa-mauve",
+          "distance": 0.28726548
+        },
+        {
+          "id": "sofa-cream",
+          "distance": 0.29459965
+        },
+        {
+          "id": "bed-double",
+          "distance": 0.31500734
+        },
+        {
+          "id": "pendant-light",
+          "distance": 0.3185038
+        },
+        {
+          "id": "rug-round",
+          "distance": 0.36480924
+        },
+        {
+          "id": "desk-lamp",
+          "distance": 0.41448918
+        },
+        {
+          "id": "lamp-floor",
+          "distance": 0.4152478
+        },
+        {
+          "id": "plant-large",
+          "distance": 0.43065545
+        },
+        {
+          "id": "sofa-grey",
+          "distance": 0.53523051
+        },
+        {
+          "id": "sofa-teal",
+          "distance": 0.58792327
+        },
+        {
+          "id": "chest-drawers",
+          "distance": 0.64814815
+        },
+        {
+          "id": "bed-platform",
+          "distance": 0.74559872
+        },
+        {
+          "id": "chair-wood",
+          "distance": 0.75312903
+        },
+        {
+          "id": "desk-corner",
+          "distance": 0.81476036
+        },
+        {
+          "id": "desk-oak",
+          "distance": 0.85413501
+        },
+        {
+          "id": "bedside-table",
+          "distance": 0.86300084
+        },
+        {
+          "id": "wardrobe-dark",
+          "distance": 0.91252269
+        },
+        {
+          "id": "chair-black",
+          "distance": 1.0
+        },
+        {
+          "id": "shelf-tall",
+          "distance": 1.0
+        },
+        {
+          "id": "desk-white",
+          "distance": 1.0
+        },
+        {
+          "id": "wardrobe-white",
+          "distance": 1.0
+        },
+        {
+          "id": "mirror-full",
+          "distance": 1.0
+        }
+      ]
+    },
+    {
+      "id": "study-studio",
+      "name": "Study Studio",
+      "nameZh": "学习工作室",
+      "style": "study",
+      "sampleDna": "COCE",
+      "intro": "An oak workstation with storage and room to take a break.",
+      "introZh": "橡木工作区配有收纳空间和休息角。",
+      "scene": {
+        "schemaVersion": 1,
+        "room": {
+          "widthM": 4.8,
+          "depthM": 3.8,
+          "heightM": 2.7
+        },
+        "items": [
+          {
+            "id": "study-studio-sofa-teal",
+            "catalogId": "sofa-teal",
+            "name": "Teal Sofa",
+            "position": {
+              "x": -1.2,
+              "y": 0.0,
+              "z": -1.45
+            },
+            "rotationYRad": 0.0,
+            "scale": 1.0,
+            "locked": false
+          },
+          {
+            "id": "study-studio-desk-oak",
+            "catalogId": "desk-oak",
+            "name": "Oak Desk",
+            "position": {
+              "x": -1.2,
+              "y": 0.0,
+              "z": 1.5499999999999998
+            },
+            "rotationYRad": 3.141592653589793,
+            "scale": 1.0,
+            "locked": false
+          },
+          {
+            "id": "study-studio-wardrobe-white",
+            "catalogId": "wardrobe-white",
+            "name": "White Wardrobe",
+            "position": {
+              "x": 2.075,
+              "y": 0.0,
+              "z": -0.95
+            },
+            "rotationYRad": -1.5707963267948966,
+            "scale": 1.0,
+            "locked": false
+          },
+          {
+            "id": "study-studio-chair-black",
+            "catalogId": "chair-black",
+            "name": "Black Chair",
+            "position": {
+              "x": -1.2,
+              "y": 0.0,
+              "z": 0.88
+            },
+            "rotationYRad": 0.0,
+            "scale": 1.0,
+            "locked": false
+          },
+          {
+            "id": "study-studio-shelf-tall",
+            "catalogId": "shelf-tall",
+            "name": "Tall Shelf",
+            "position": {
+              "x": -2.2,
+              "y": 0.0,
+              "z": -1.4249999999999998
+            },
+            "rotationYRad": 1.5707963267948966,
+            "scale": 1.0,
+            "locked": false
+          },
+          {
+            "id": "study-studio-lamp-floor",
+            "catalogId": "lamp-floor",
+            "name": "Floor Lamp",
+            "position": {
+              "x": 0.0,
+              "y": 0.0,
+              "z": -1.7
+            },
+            "rotationYRad": 0.0,
+            "scale": 1.0,
+            "locked": false
+          }
+        ],
+        "version": 1
+      },
+      "recommendations": [
+        {
+          "id": "desk-oak",
+          "distance": 0.18369534
+        },
+        {
+          "id": "desk-corner",
+          "distance": 0.19543029
+        },
+        {
+          "id": "desk-white",
+          "distance": 0.25491831
+        },
+        {
+          "id": "chair-black",
+          "distance": 0.28255406
+        },
+        {
+          "id": "desk-lamp",
+          "distance": 0.47085411
+        },
+        {
+          "id": "lamp-floor",
+          "distance": 0.62904398
+        },
+        {
+          "id": "shelf-tall",
+          "distance": 0.66502613
+        },
+        {
+          "id": "pendant-light",
+          "distance": 0.75947914
+        },
+        {
+          "id": "bed-platform",
+          "distance": 0.91633068
+        },
+        {
+          "id": "wardrobe-white",
+          "distance": 0.92444707
+        },
+        {
+          "id": "mirror-full",
+          "distance": 0.92473164
+        },
+        {
+          "id": "wardrobe-dark",
+          "distance": 0.93423962
+        },
+        {
+          "id": "chair-wood",
+          "distance": 0.9469762
+        },
+        {
+          "id": "sofa-mauve",
+          "distance": 1.0
+        },
+        {
+          "id": "sofa-teal",
+          "distance": 1.0
+        },
+        {
+          "id": "bed-single",
+          "distance": 1.0
+        },
+        {
+          "id": "rug-round",
+          "distance": 1.0
+        },
+        {
+          "id": "sofa-grey",
+          "distance": 1.0
+        },
+        {
+          "id": "sofa-cream",
+          "distance": 1.0
+        },
+        {
+          "id": "bed-double",
+          "distance": 1.0
+        },
+        {
+          "id": "chair-pink",
+          "distance": 1.0
+        },
+        {
+          "id": "chest-drawers",
+          "distance": 1.0
+        },
+        {
+          "id": "bedside-table",
+          "distance": 1.0
+        },
+        {
+          "id": "plant-large",
+          "distance": 1.0
+        }
+      ]
+    },
+    {
+      "id": "creative-retreat",
+      "name": "Creative Retreat",
+      "nameZh": "创意休憩室",
+      "style": "social",
+      "sampleDna": "SFBM",
+      "intro": "A colourful studio with a worktable and space to lounge.",
+      "introZh": "色彩丰富的工作室，兼有工作台和休闲空间。",
+      "scene": {
+        "schemaVersion": 1,
+        "room": {
+          "widthM": 5.5,
+          "depthM": 4.6,
+          "heightM": 2.9
+        },
+        "items": [
+          {
+            "id": "creative-retreat-rug-round",
+            "catalogId": "rug-round",
+            "name": "Round Rug",
+            "position": {
+              "x": -1.375,
+              "y": 0.0,
+              "z": 0.53
+            },
+            "rotationYRad": 0.0,
+            "scale": 1.0,
+            "locked": false
+          },
+          {
+            "id": "creative-retreat-sofa-grey",
+            "catalogId": "sofa-grey",
+            "name": "Grey Sectional",
+            "position": {
+              "x": -1.375,
+              "y": 0.0,
+              "z": 1.7999999999999998
+            },
+            "rotationYRad": 3.141592653589793,
+            "scale": 1.0,
+            "locked": false
+          },
+          {
+            "id": "creative-retreat-desk-corner",
+            "catalogId": "desk-corner",
+            "name": "Corner Desk",
+            "position": {
+              "x": 2.1,
+              "y": 0.0,
+              "z": -1.15
+            },
+            "rotationYRad": -1.5707963267948966,
+            "scale": 1.0,
+            "locked": false
+          },
+          {
+            "id": "creative-retreat-chair-pink",
+            "catalogId": "chair-pink",
+            "name": "Pink Accent Chair",
+            "position": {
+              "x": 0.97,
+              "y": 0.0,
+              "z": -1.12
+            },
+            "rotationYRad": 1.5707963267948966,
+            "scale": 1.0,
+            "locked": false
+          },
+          {
+            "id": "creative-retreat-chest-drawers",
+            "catalogId": "chest-drawers",
+            "name": "Chest of Drawers",
+            "position": {
+              "x": -2.475,
+              "y": 0.0,
+              "z": -1.7249999999999999
+            },
+            "rotationYRad": 1.5707963267948966,
+            "scale": 1.0,
+            "locked": false
+          },
+          {
+            "id": "creative-retreat-plant-large",
+            "catalogId": "plant-large",
+            "name": "Large Indoor Plant",
+            "position": {
+              "x": -2.5,
+              "y": 0.0,
+              "z": -0.575
+            },
+            "rotationYRad": 1.5707963267948966,
+            "scale": 1.0,
+            "locked": false
+          }
+        ],
+        "version": 1
+      },
+      "recommendations": [
+        {
+          "id": "sofa-teal",
+          "distance": 0.12758727
+        },
+        {
+          "id": "sofa-mauve",
+          "distance": 0.14394461
+        },
+        {
+          "id": "chair-pink",
+          "distance": 0.1561311
+        },
+        {
+          "id": "sofa-grey",
+          "distance": 0.15925133
+        },
+        {
+          "id": "sofa-cream",
+          "distance": 0.1618005
+        },
+        {
+          "id": "chair-wood",
+          "distance": 0.34837997
+        },
+        {
+          "id": "rug-round",
+          "distance": 0.52118031
+        },
+        {
+          "id": "bed-single",
+          "distance": 0.68383495
+        },
+        {
+          "id": "bed-double",
+          "distance": 0.70778997
+        },
+        {
+          "id": "plant-large",
+          "distance": 0.71692154
+        },
+        {
+          "id": "chair-black",
+          "distance": 0.78754614
+        },
+        {
+          "id": "bed-platform",
+          "distance": 0.83678907
+        },
+        {
+          "id": "pendant-light",
+          "distance": 0.88176766
+        },
+        {
+          "id": "lamp-floor",
+          "distance": 0.89362912
+        },
+        {
+          "id": "desk-lamp",
+          "distance": 0.92117844
+        },
+        {
+          "id": "chest-drawers",
+          "distance": 0.92396454
+        },
+        {
+          "id": "bedside-table",
+          "distance": 0.94374931
+        },
+        {
+          "id": "wardrobe-dark",
+          "distance": 0.96408256
+        },
+        {
+          "id": "desk-oak",
+          "distance": 1.0
+        },
+        {
+          "id": "shelf-tall",
+          "distance": 1.0
+        },
+        {
+          "id": "desk-white",
+          "distance": 1.0
+        },
+        {
+          "id": "desk-corner",
+          "distance": 1.0
+        },
+        {
+          "id": "wardrobe-white",
+          "distance": 1.0
+        },
+        {
+          "id": "mirror-full",
+          "distance": 1.0
+        }
+      ]
+    }
+  ]
+}

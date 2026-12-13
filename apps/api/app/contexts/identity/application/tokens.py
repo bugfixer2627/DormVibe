@@ -61,7 +61,12 @@ def issue_token_pair(user_id: str) -> TokenPair:
 
 
 def decode(token: str, *, expected_type: Literal["access", "refresh"]) -> dict[str, Any]:
-    payload = jwt.decode(token, settings.jwt_secret, algorithms=[ALGORITHM])
+    payload: dict[str, Any] = jwt.decode(
+        token,
+        settings.jwt_secret,
+        algorithms=[ALGORITHM],
+        options={"require": ["sub", "type", "iat", "exp"]},
+    )
     if payload.get("type") != expected_type:
         raise jwt.InvalidTokenError(
             f"Expected {expected_type} token, got {payload.get('type')!r}"

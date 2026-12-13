@@ -9,6 +9,14 @@ __pycache__/
 dormvibe.db
 dormvibe.db-*
 storage/
+public/generated/
 tests/
 Dockerfile
 .dockerignore
+
+*.bundle
+*.sqlite
+*.sqlite3
+*.db
+*.db-*
+*.md
