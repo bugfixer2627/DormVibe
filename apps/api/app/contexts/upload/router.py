@@ -17,6 +17,7 @@ from app.ai.providers.minimax import (
     build_room_transform_prompt,
     generate_room_image,
     image_media_type,
+    room_generation_configured,
 )
 from app.core.config import get_settings
 from app.core.deps import CurrentUser
@@ -39,6 +40,22 @@ class TransformRoomRequest(BaseModel):
 class TransformRoomResponse(BaseModel):
     success: bool
     image_url: str
+
+
+class GenerationAvailability(BaseModel):
+    status: Literal["available", "disabled", "guest"]
+
+
+@router.get("/availability", response_model=GenerationAvailability)
+def generation_availability(
+    current_user: CurrentUser, response: Response
+) -> GenerationAvailability:
+    response.headers["Cache-Control"] = "private, no-store"
+    if current_user.email.endswith("@guest.dormvibe.local"):
+        return GenerationAvailability(status="guest")
+    return GenerationAvailability(
+        status="available" if room_generation_configured() else "disabled"
+    )
 
 
 def _image_path(user_id: str, image_id: UUID) -> Path:

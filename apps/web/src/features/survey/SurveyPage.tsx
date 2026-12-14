@@ -1,13 +1,13 @@
 import { useEffect, useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 
-import { api, ApiError } from "@/shared/api";
-import type { SurveyAnswer } from "@/shared/types";
+import { roomDnaTitle } from "@/features/room-dna/model";
 import { styles } from "@/shared/ui";
 import { useLangStore } from "@/store/langStore";
 import { Check, Download, Share2 } from "lucide-react";
 
-import { useProfileStore } from "./store";
+import { roomDnaCode, type RoomPreferences } from "./preferences";
+import { useSaveRoomProfile } from "./useRoomProfile";
 
 type PersonalityOption = {
   id: string;
@@ -348,9 +348,7 @@ const MBTI_CHARACTERS = {
 export function SurveyPage() {
   const nav = useNavigate();
   const lang = useLangStore((s) => s.lang);
-  const setProfileId = useProfileStore((s) => s.setProfileId);
-  const setRoomDNA = useProfileStore((s) => s.setRoomDNA);
-  const setRawAnswers = useProfileStore((s) => s.setRawAnswers);
+  const save = useSaveRoomProfile();
 
   const [mode, setMode] = useState<"simple" | "detailed" | null>(null);
   const [step, setStep] = useState(-1);
@@ -378,37 +376,19 @@ export function SurveyPage() {
 
   const personalityComplete = personalityQuestions.every((q) => !!answers[q.id]);
   const interestsComplete = interests.length > 0 && interests.length <= 3;
-  const practicalComplete = !!answers.palette && !!answers.budget && !!answers.origin;
+  const practicalComplete = !!answers.palette && !!answers.budget;
 
-  const roomDNA = useMemo(() => {
-    const l1 = answers.energy === "social" ? "S" : "C";
-    const l2 = answers.organisation === "flowing" ? "F" : "O";
-    const l3 = answers.palette === "cool" ? "C" : answers.palette === "bold" ? "B" : "W";
-    const l4 =
-      answers.budget === "luxury"
-        ? "L"
-        : answers.budget === "high"
-          ? "P"
-          : answers.budget === "mid"
-            ? "M"
-            : "E";
-    return `${l1}${l2}${l3}${l4}`;
-  }, [answers.budget, answers.energy, answers.organisation, answers.palette]);
-
-  const roomTypeName = useMemo(() => {
-    const a = roomDNA[0];
-    const b = roomDNA[1];
-    if (lang === "zh") {
-      if (a === "C" && b === "O") return "舒适学者";
-      if (a === "C" && b === "F") return "平静创作者";
-      if (a === "S" && b === "O") return "社交主人";
-      return "大胆策展人";
-    }
-    if (a === "C" && b === "O") return "The Cozy Scholar";
-    if (a === "C" && b === "F") return "The Calm Creator";
-    if (a === "S" && b === "O") return "The Social Host";
-    return "The Bold Curator";
-  }, [lang, roomDNA]);
+  const preferences: RoomPreferences = {
+    vibe: answers.energy === "social" ? "social" : answers.organisation === "ordered" ? "cozy" : "minimal",
+    activity: interests.some((interest) => ["gaming", "film", "music"].includes(interest)) ? "hangout"
+      : interests.some((interest) => ["reading", "tech", "art"].includes(interest)) ? "study" : "rest",
+    palette: answers.palette ?? "warm",
+    density: answers.organisation === "flowing" ? "full" : "sparse",
+    lighting: answers.lighting_pref ?? (answers.palette === "bold" || interests.includes("gaming") ? "ambient" : "bright"),
+    budget: answers.budget ?? "flexible",
+  };
+  const roomDNA = roomDnaCode(preferences);
+  const roomTypeName = roomDnaTitle(roomDNA, lang);
 
   const keywords = useMemo(() => {
     const out: string[] = [];
@@ -436,9 +416,9 @@ export function SurveyPage() {
       const structureZh = structure === "structured" ? "更有秩序" : "更随性";
       const paletteZh = palette === "warm" ? "暖色系" : palette === "cool" ? "冷色系" : "大胆混搭";
       const budgetZh = budget === "luxury" ? "高端" : budget === "premium" ? "品质" : budget === "mid-range" ? "中等" : "入门";
-      return `你更${energyZh}、${structureZh}，偏好${paletteZh}，预算风格偏${budgetZh}。推荐会围绕这个身份为你优化。`;
+      return `你的选择偏向${energyZh}的氛围、${structureZh}的布局和${paletteZh}配色，预算为${budgetZh}。`;
     }
-    return `You lean ${energy} and ${structure}, with a ${palette} palette and a ${budget} budget vibe. Your recommendations are tuned to match that identity.`;
+    return `Your choices point to a ${energy} atmosphere, a ${structure} layout and a ${palette} palette. You selected the ${budget} budget range.`;
   }, [lang, roomDNA]);
 
   const mbtiCharacter = useMemo(() => {
@@ -633,43 +613,10 @@ export function SurveyPage() {
     setSubmitting(true);
     setError(null);
     try {
-      const mappedAnswers: SurveyAnswer[] = [
-        {
-          questionId: "vibe",
-          optionId:
-            answers.energy === "solo" && answers.organisation === "ordered"
-              ? "cozy"
-              : answers.energy === "social"
-                ? "social"
-                : "minimal",
-        },
-        {
-          questionId: "activity",
-          optionId:
-            interests.includes("gaming") || interests.includes("film") || interests.includes("music")
-              ? "hangout"
-              : interests.includes("reading") || interests.includes("tech") || interests.includes("art")
-                ? "study"
-                : "rest",
-        },
-        { questionId: "palette", optionId: answers.palette! },
-        {
-          questionId: "density",
-          optionId: answers.organisation === "ordered" ? "sparse" : "full",
-        },
-        {
-          questionId: "lighting",
-          optionId: answers.palette === "bold" || interests.includes("gaming") ? "ambient" : "bright",
-        },
-      ];
-
-      const profile = await api.styleProfiles.create(mappedAnswers);
-      setProfileId(profile.id);
-      setRoomDNA(roomDNA, roomTypeName);
-      setRawAnswers({ answers, interests });
+      await save.mutateAsync({ preferences, quiz: { answers, interests } });
       nav("/room-dna", { replace: true });
-    } catch (e) {
-      setError(e instanceof ApiError ? String(e.detail) : (e as Error).message);
+    } catch {
+      setError(lang === "zh" ? "无法保存偏好，请重试。" : "Your preferences could not be saved. Try again.");
     } finally {
       setSubmitting(false);
     }
@@ -695,6 +642,12 @@ export function SurveyPage() {
         `}
       </style>
       <div style={{ maxWidth: 720, margin: "0 auto" }}>
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+          <Link className="dv-action" to="/upload">{lang === "zh" ? "跳过测验，开始设计" : "Skip quiz and start designing"}</Link>
+          {step === -1 && <Link className="dv-action" to="/room-dna?edit=1">
+            {lang === "zh" ? "手动设置偏好" : "Set preferences manually"}
+          </Link>}
+        </div>
         {step === -1 ? (
           <div style={{ paddingTop: 18 }}>
             <div style={{ textAlign: "center" }}>
@@ -832,9 +785,9 @@ export function SurveyPage() {
                   {[
                     lang === "zh" ? "✓ 了解学习、照明和收纳偏好" : "✓ Questions about work, lighting and storage",
                     lang === "zh"
-                      ? "✓ 性格维度拆解（I/E, S/N, T/F, J/P）"
-                      : "✓ Lifestyle preferences reflected in your profile",
-                    lang === "zh" ? "✓ 更详细的房间基因与性格洞察" : "✓ Detailed Room DNA with personality insights",
+                      ? "✓ 受 MBTI 启发的风格问题"
+                      : "✓ MBTI-inspired style questions",
+                    lang === "zh" ? "✓ 个性化风格建议，仅供设计参考" : "✓ Room DNA with design suggestions",
                     lang === "zh" ? "✓ 更详细的风格偏好" : "✓ More detail about your style preferences",
                   ].map((t) => (
                     <div key={t} style={{ fontSize: 13, padding: "3px 0", color: "var(--c-muted)" }}>
@@ -859,7 +812,7 @@ export function SurveyPage() {
                       cursor: "pointer",
                     }}
                   >
-                    {lang === "zh" ? "开始完整分析 →" : "Start Full Analysis →"}
+                    {lang === "zh" ? "开始详细测验" : "Start detailed quiz"}
                   </button>
                 </div>
               </div>
@@ -1111,10 +1064,10 @@ export function SurveyPage() {
 
               <div style={{ marginBottom: 28 }}>
                 <div style={{ fontSize: 14, fontWeight: 800, color: "var(--c-muted)", marginBottom: 12, letterSpacing: 0.3 }}>
-                  3. {lang === "zh" ? "你来自哪里？" : "Where are you from?"}
+                  3. {lang === "zh" ? "购物地区" : "Shopping region"}
                 </div>
                 <label htmlFor="quiz-origin" style={{ display: "block", fontWeight: 700, marginBottom: 8, color: "var(--c-text)" }}>
-                  {lang === "zh" ? "你来自哪里？（帮助我们更好地个性化你的设计）" : "Where are you from? (helps personalise your design)"}
+                  {lang === "zh" ? "购物地区（可选）" : "Shopping region (optional)"}
                 </label>
                 <select
                   id="quiz-origin" value={answers.origin ?? ""}
@@ -1130,7 +1083,7 @@ export function SurveyPage() {
                     outline: "none",
                   }}
                 >
-                  <option value="">{lang === "zh" ? "请选择地区" : "Select your origin"}</option>
+                  <option value="">{lang === "zh" ? "请选择地区" : "Select a region"}</option>
                   {originOptions.map((o) => (
                     <option key={o.value} value={o.value}>
                       {o.label}
@@ -1256,6 +1209,10 @@ export function SurveyPage() {
               >
                 {personalitySummary}
               </div>
+              {mbtiType && <p className="dv-lead">
+                {lang === "zh" ? "MBTI 风格提示" : "MBTI-inspired style prompt"} · {mbtiType}<br />
+                {mbtiDescription}
+              </p>}
 
               <div style={{ display: "flex", gap: 8, justifyContent: "center", marginTop: 20, flexWrap: "wrap" }}>
                 {keywords.map((k) => (

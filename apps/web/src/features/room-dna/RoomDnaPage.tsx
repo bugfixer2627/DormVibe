@@ -1,12 +1,13 @@
 import { useState, type ReactNode } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 
-import { useProfileStore } from "@/features/survey/store";
+import { useRoomProfile } from "@/features/survey/useRoomProfile";
 import { styles } from "@/shared/ui";
 import { useLangStore } from "@/store/langStore";
 import { Check, Download, Share2 } from "lucide-react";
 
 import { buildRoomDnaProfile } from "./model";
+import { PreferenceForm } from "./PreferenceForm";
 
 function SectionCard(props: { title: string; children: ReactNode }) {
   return (
@@ -19,13 +20,30 @@ function SectionCard(props: { title: string; children: ReactNode }) {
 
 export function RoomDnaPage() {
   const lang = useLangStore((s) => s.lang);
-  const roomDNA = useProfileStore((s) => s.roomDNA);
-  const roomTypeName = useProfileStore((s) => s.roomTypeName);
-  const rawAnswers = useProfileStore((s) => s.rawAnswers);
+  const { query, code: roomDNA, rawAnswers, preferences, quiz } = useRoomProfile();
+  const [params, setParams] = useSearchParams();
   const [copied, setCopied] = useState(false);
   const [showDetails, setShowDetails] = useState(false);
 
-  const profile = buildRoomDnaProfile(rawAnswers, roomDNA, roomTypeName, lang);
+  const profile = buildRoomDnaProfile(rawAnswers, roomDNA, null, lang);
+  const roomTypeName = profile.personalityTitle;
+
+  if (query.isPending || query.isError) return (
+    <main className="dv-content dv-stack">
+      <h1>Room DNA</h1>
+      {query.isPending ? <p role="status">{lang === "zh" ? "正在加载偏好…" : "Loading preferences…"}</p> : <>
+        <p role="alert">{lang === "zh" ? "无法加载偏好。" : "Your preferences could not be loaded."}</p>
+        <button className="dv-action" type="button" onClick={() => void query.refetch()}>
+          {lang === "zh" ? "重试" : "Try again"}
+        </button>
+      </>}
+      <Link className="dv-action" to="/upload">{lang === "zh" ? "创建房间" : "Create room"}</Link>
+    </main>
+  );
+
+  if (params.get("edit") === "1") return (
+    <PreferenceForm preferences={preferences} quiz={quiz} onSaved={() => setParams({}, { replace: true })} />
+  );
 
   async function handleShare() {
     if (!roomDNA || !roomTypeName) return;
@@ -117,13 +135,17 @@ export function RoomDnaPage() {
           <Link to="/dashboard" style={{ ...styles.buttonGhost, textDecoration: "none", fontWeight: 900 }}>
             {lang === "zh" ? "返回主页" : "Back to Dashboard"}
           </Link>
-          {profile.code && <Link className="dv-action dv-primary" to="/upload">{lang === "zh" ? "创建房间" : "Create room"}</Link>}
+          <Link className="dv-action dv-primary" to="/upload">{lang === "zh" ? "创建房间" : "Create room"}</Link>
+          <Link className="dv-action" to="?edit=1">{profile.code
+            ? (lang === "zh" ? "编辑偏好" : "Edit preferences")
+            : (lang === "zh" ? "手动设置偏好" : "Set preferences manually")}</Link>
           <Link to="/survey" className="dv-action">
             {profile.code ? (lang === "zh" ? "重新测试" : "Retake Quiz") : lang === "zh" ? "开始测试" : "Start Quiz →"}
           </Link>
         </div>
       </div>
 
+      {profile.code && <>
       <div
         style={{
           marginTop: 20,
@@ -338,6 +360,7 @@ export function RoomDnaPage() {
           </div>
         </>
       )}
+      </>}
     </div>
   );
 }

@@ -209,17 +209,17 @@ export const api = {
         method: "POST",
         body: JSON.stringify({ answers }),
       }),
-    latest: () => request<StyleProfile>("/style-profiles/me/latest"),
+    latest: (signal: AbortSignal) => request<StyleProfile>("/style-profiles/me/latest", { signal }),
   },
   upload: {
+    availability: (signal: AbortSignal) =>
+      request<{ status: "available" | "disabled" | "guest" }>("/transform-room/availability", { signal }),
     transformRoom: async (body: {
       roomType: string;
       style: string;
       colorPalette: string;
       budget: string;
       interests: string[];
-      origin: string;
-      roomDna: string;
     }): Promise<{ success: boolean; imageUrl: string }> => {
       const res = await request<{ success: boolean; image_url: string }>(
         "/transform-room",
@@ -231,8 +231,6 @@ export const api = {
             color_palette: body.colorPalette,
             budget: body.budget,
             interests: body.interests,
-            origin: body.origin,
-            room_dna: body.roomDna,
           }),
         },
       );

@@ -160,6 +160,36 @@ def test_generated_image_is_owner_only(
     assert public.get(f"/generated/images/{historical.name}").status_code == 404
 
 
+def test_availability_reports_local_configuration_without_calling_provider(
+    monkeypatch: pytest.MonkeyPatch, test_app_client: TestClient, tmp_path: Path
+) -> None:
+    from app.core import config
+
+    client = test_app_client
+    owner = auth_headers(client)
+    guest = guest_headers(client)
+    path = f"{TRANSFORM}/availability"
+
+    def blocked(*args: object, **kwargs: object) -> NoReturn:
+        pytest.fail("Reading availability must never reach the provider")
+
+    monkeypatch.setattr("app.ai.providers.minimax.httpx.Client", blocked)
+    monkeypatch.setenv("LIVE_GENERATION_ENABLED", "false")
+    monkeypatch.setenv("MINIMAX_API_KEY", "synthetic-only")
+    monkeypatch.setattr(config, "settings", load_settings())
+    assert client.get(path).status_code == 401
+    disabled = client.get(path, headers=owner)
+    assert disabled.json() == {"status": "disabled"}
+    assert disabled.headers["cache-control"] == "private, no-store"
+
+    enable_local(monkeypatch, tmp_path)
+    assert client.get(path, headers=owner).json() == {"status": "available"}
+    assert client.get(path, headers=guest).json() == {"status": "guest"}
+    monkeypatch.delenv("MINIMAX_API_KEY")
+    monkeypatch.setattr(config, "settings", load_settings())
+    assert client.get(path, headers=owner).json() == {"status": "disabled"}
+
+
 @pytest.mark.parametrize("oversized", [False, True])
 def test_bad_provider_response_is_redacted_and_closed(
     monkeypatch: pytest.MonkeyPatch, test_app_client: TestClient, tmp_path: Path,

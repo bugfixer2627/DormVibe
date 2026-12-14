@@ -4,33 +4,16 @@ import { Link } from "react-router-dom";
 
 import { PROJECT_STAGES, stageIndex } from "@/features/projects/projectLifecycle";
 import { ensureProjectMeta, useProjectMetaStore } from "@/features/projects/projectMetaStore";
-import { useProfileStore } from "@/features/survey/store";
-import { api, ApiError } from "@/shared/api";
+import { api } from "@/shared/api";
 import { styles } from "@/shared/ui";
 import { useLangStore } from "@/store/langStore";
 
 export function ProjectsPage() {
   const qc = useQueryClient();
   const lang = useLangStore((s) => s.lang);
-  const profileId = useProfileStore((s) => s.profileId);
-  const setProfileId = useProfileStore((s) => s.setProfileId);
   const metaById = useProjectMetaStore((s) => s.byId);
   const [openMenuId, setOpenMenuId] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
-
-  // Hydrate the local profile id from the server on mount (e.g. after relogin
-  // on a different device the latest profile follows you).
-  useEffect(() => {
-    if (profileId) return;
-    void api.styleProfiles
-      .latest()
-      .then((p) => setProfileId(p.id))
-      .catch((e) => {
-        if (!(e instanceof ApiError) || e.status !== 404) {
-          // Network or other — leave profileId null silently.
-        }
-      });
-  }, [profileId, setProfileId]);
 
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: ["projects"],

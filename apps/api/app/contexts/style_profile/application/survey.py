@@ -31,8 +31,8 @@ def _w(**weights: float) -> dict[str, float]:
 
 
 # ---------------------------------------------------------------------------
-# Question bank. 5 questions, each with 2–3 options. Each option carries axis
-# weights derived from the answer's vibe.
+# Question bank. Design options carry axis weights. Budget is saved as a
+# declared preference for Room DNA and concept images without changing ranking.
 # ---------------------------------------------------------------------------
 
 SURVEY: Final[list[dict[str, Any]]] = [
@@ -148,6 +148,17 @@ SURVEY: Final[list[dict[str, Any]]] = [
                 "subtitle": "warm, dim, mood",
                 "weights": _w(lighting=0.6, cozy=0.6, warm_color=0.5),
             },
+        ],
+    },
+    {
+        "id": "budget",
+        "title": "What budget range should your room concept use?",
+        "options": [
+            {"id": "flexible", "label": "Flexible", "subtitle": "no set range", "weights": {}},
+            {"id": "low", "label": "Essential", "subtitle": "budget-friendly", "weights": {}},
+            {"id": "mid", "label": "Mid-range", "subtitle": "moderate spend", "weights": {}},
+            {"id": "high", "label": "Premium", "subtitle": "premium pieces", "weights": {}},
+            {"id": "luxury", "label": "Luxury", "subtitle": "luxury pieces", "weights": {}},
         ],
     },
 ]

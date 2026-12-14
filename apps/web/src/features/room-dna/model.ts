@@ -1,3 +1,5 @@
+import { preferenceFields } from "@/features/survey/preferences";
+
 type QuizAnswers = Partial<{
   energy: "solo" | "social";
   organisation: "ordered" | "flowing";
@@ -8,8 +10,10 @@ type QuizAnswers = Partial<{
   workspace: "separate" | "blended";
   nature: "nature_lover" | "urban";
   display: "display_collections" | "hide_clutter";
-  palette: "warm" | "cool" | "bold";
-  budget: "low" | "mid" | "high" | "luxury";
+  palette: "warm" | "cool" | "bold" | "neutral";
+  budget: "low" | "mid" | "high" | "luxury" | "flexible";
+  activity: keyof typeof preferenceFields.activity.options;
+  lighting_pref: keyof typeof preferenceFields.lighting.options;
   origin: string;
 }>;
 
@@ -43,8 +47,7 @@ function parseRawAnswers(rawAnswers: unknown): StoredRawAnswers {
   return { answers, interests };
 }
 
-function titleFromCode(roomDNA: string | null, roomTypeName: string | null, lang: "zh" | "en") {
-  if (roomTypeName) return roomTypeName;
+export function roomDnaTitle(roomDNA: string | null, lang: "zh" | "en") {
   const key = roomDNA?.slice(0, 2);
   if (lang === "zh") {
     if (key === "CO") return "舒适学者";
@@ -121,7 +124,7 @@ export function buildRoomDnaProfile(
 ): RoomDnaProfile {
   const { answers = {}, interests = [] } = parseRawAnswers(rawAnswers);
 
-  const title = titleFromCode(roomDNA, roomTypeName, lang);
+  const title = roomTypeName ?? roomDnaTitle(roomDNA, lang);
   const energy = lang === "zh" ? (answers.energy === "social" ? "社交" : "平静") : answers.energy === "social" ? "Social" : "Calm";
   const structure =
     lang === "zh" ? (answers.organisation === "flowing" ? "随性" : "有序") : answers.organisation === "flowing" ? "Flowing" : "Organised";
@@ -155,10 +158,18 @@ export function buildRoomDnaProfile(
   const designPreferences = [
     { label: lang === "zh" ? "配色" : "Palette", value: palette },
     { label: lang === "zh" ? "预算" : "Budget", value: budget },
-    { label: lang === "zh" ? "地区" : "Origin", value: originLabel(answers.origin, lang) },
+    ...(answers.activity ? [{
+      label: lang === "zh" ? "主要活动" : "Main activity",
+      value: preferenceFields.activity.options[answers.activity][lang === "zh" ? 1 : 0],
+    }] : []),
+    ...(answers.lighting_pref ? [{
+      label: lang === "zh" ? "照明" : "Lighting",
+      value: preferenceFields.lighting.options[answers.lighting_pref][lang === "zh" ? 1 : 0],
+    }] : []),
+    { label: lang === "zh" ? "购物地区" : "Shopping region", value: originLabel(answers.origin, lang) },
     {
       label: lang === "zh" ? "兴趣" : "Interests",
-      value: interests.length ? interests.slice(0, 3).join(", ") : lang === "zh" ? "完成测试以解锁" : "Complete the quiz to unlock",
+      value: interests.length ? interests.slice(0, 3).join(", ") : lang === "zh" ? "未选择" : "None selected",
     },
   ];
 

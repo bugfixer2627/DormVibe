@@ -27,7 +27,7 @@ export function LoginPage() {
       const session = guest ? await api.auth.guest() : await api.auth.login(email, password);
       enteredHere.current = true;
       setSession(session.user, session.tokens);
-      nav(from ?? (guest ? "/survey" : "/dashboard"), { replace: true });
+      nav(from ?? (guest ? "/onboarding" : "/dashboard"), { replace: true });
     } catch {
       setError(guest ? (zh ? "无法启动访客会话。请重试。" : "Could not start a guest session. Try again.")
         : (zh ? "无法登录。请检查邮箱和密码，然后重试。" : "Could not sign in. Check your email and password, then try again."));
@@ -51,8 +51,8 @@ export function LoginPage() {
       </div>
       <section className="dv-surface dv-stack">
         <h1>{zh ? "进入设计工作室" : "Open your design studio"}</h1>
-        <p className="dv-lead">{zh ? "以访客身份探索风格，或登录以访问你的账户。"
-          : "Explore your style as a guest, or sign in to access your account."}</p>
+        <p className="dv-lead">{zh ? "以访客身份开始设计，或登录以访问你的账户。"
+          : "Start designing as a guest, or sign in to access your account."}</p>
         <button type="button" className="dv-action dv-primary" onClick={() => void enter(true)} disabled={busy}>
           {zh ? "以访客身份继续" : "Continue as guest"}
         </button>
@@ -72,7 +72,7 @@ export function LoginPage() {
         </form>
         {error && <p role="alert" className="dv-error">{error}</p>}
         {busy && <p role="status">{zh ? "正在打开工作室…" : "Opening the studio…"}</p>}
-        <Link to="/register">{zh ? "创建账户" : "Create an account"}</Link>
+        <Link to="/register" state={location.state}>{zh ? "创建账户" : "Create an account"}</Link>
       </section>
     </main>
   );
