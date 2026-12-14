@@ -2,7 +2,10 @@
 
 [**Open the live demo**](https://dormvibe-nine.vercel.app) · [![CI](https://github.com/bugfixer2627/DormVibe/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/bugfixer2627/DormVibe/actions/workflows/ci.yml)
 
-DormVibe is a collaborative AI room-personalisation project awarded **Second Prize at the 2026 UNNC 30-Hour AI Hackathon**. The hackathon vision was to help students imagine how a room could support their routines before settling into a new space. [UNNC hackathon announcement](https://www.nottingham.edu.cn/en/Science-Engineering/News/Article.aspx?id=a80aaa0e-0d11-4298-9275-d8256b2778cc&language=en-GB)
+DormVibe is a collaborative AI room-personalisation project from the 2026 UNNC 30-Hour AI Hackathon. The team's vision was to help students imagine how a room could support their routines before settling into a new space.
+
+- **Second Prize** at the 2026 UNNC 30-Hour AI Hackathon. [UNNC hackathon announcement](https://www.nottingham.edu.cn/en/Science-Engineering/News/Article.aspx?id=a80aaa0e-0d11-4298-9275-d8256b2778cc&language=en-GB)
+- **Most Valuable Business Idea** at the 2026 UNNC 30-Hour AI Hackathon, confirmed by the project owner.
 
 In the full-stack app, discover your Room DNA with an optional lifestyle quiz or choose your design preferences by hand. A locally configured MiniMax instance can turn those preferences into an inspiration image. Enter your room dimensions to open an editable 3D room, with an optional starter layout and personalised furniture recommendations. You can also start from dimensions and go straight to the designer.
 
@@ -39,6 +42,25 @@ In the full-stack app, discover your Room DNA with an optional lifestyle quiz or
   <img src="docs/screenshots/editor-mobile.png" width="280" alt="Mobile Cozy Dorm editor with a 3D room canvas, camera presets and editing toolbar">
   <br><strong>Mobile editor</strong><br>Orbit the room and switch views on a touch screen.
 </p>
+
+### AI personalisation and Room DNA
+
+![Start designing screen with options to take a quiz, set preferences manually or skip directly to room design](docs/screenshots/entry-choice-desktop.png)
+
+*Choose an optional style quiz, enter preferences by hand, or start with room dimensions.*
+
+<table width="100%">
+  <tr>
+    <td width="50%" valign="top">
+      <img src="docs/screenshots/edit-room-dna-desktop.png" width="100%" alt="Edit Room DNA form with room atmosphere, main activity, colour palette, furniture density, lighting and budget preferences">
+      <br><strong>Editable Room DNA</strong><br>Choose the preferences that guide furniture recommendations and optional concept images.
+    </td>
+    <td width="50%" valign="top">
+      <img src="docs/screenshots/detailed-room-dna.png" width="100%" alt="Detailed questionnaire result showing the Cozy Scholar Room DNA and an MBTI-inspired style prompt">
+      <br><strong>Detailed questionnaire</strong><br>See a Room DNA result with an MBTI-inspired design prompt.
+    </td>
+  </tr>
+</table>
 
 ## Interactive demo
 
@@ -172,7 +194,7 @@ Run `pnpm dev:api` and `pnpm dev:web` in separate terminals. Open [the local fro
 
 ## Testing
 
-GitHub Actions passed **117 Vitest tests, 86 pytest tests, 21 PostgreSQL integration tests, and both Chromium browser workflows**. The workflow also verifies full and production dependency audits, redacted Gitleaks scans, and Docker Compose startup and project persistence. Run the web checks from the repository root.
+GitHub Actions runs the Vitest and pytest suites, PostgreSQL integration tests, and both Chromium browser workflows. It also verifies full and production dependency audits, redacted Gitleaks scans, and Docker Compose startup and project persistence. Run the web checks from the repository root.
 
 ```sh
 pnpm -F web typecheck
@@ -186,16 +208,16 @@ With the Python virtual environment active, run `python -m ruff check app tests 
 
 ## Team contributions
 
-DormVibe started as a five-person university hackathon team project.
+DormVibe began as a collaborative university hackathon project.
 
-| Contributor | Recorded work |
+| Contributor | Original hackathon work |
 | --- | --- |
-| Aditya Agrawal | UI and UX design, user journeys, Figma wireframes, frontend implementation, repository management and usability feedback |
-| Team Member B | Backend development, API integration and recommendation logic |
-| Team Member C | Product ideation, business validation, business model and pitch preparation |
-| Later contributors | Post-hackathon market research and financial modelling |
+| Aditya Agrawal | UI/UX design, Figma, frontend development, user journeys, repository management and user testing |
+| Anson Hwong Lee | Backend development, API integration and recommendation algorithms |
+| Miao Chuni | Product ideation, business model and pitch development |
+| All team members | Market research and financial modelling |
 
-Subsequent repository engineering and portfolio work build on the team's original collaboration. [Contribution record](docs/Contribution-breakdown.md)
+Subsequent portfolio engineering built on the team's work through editor and persistence improvements, the browser-local demo, and reproducible verification. [Contribution record](docs/Contribution-breakdown.md)
 
 ## Limitations
 
