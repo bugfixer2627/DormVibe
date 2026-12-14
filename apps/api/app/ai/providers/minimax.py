@@ -31,17 +31,21 @@ def image_media_type(image: bytes) -> Literal["image/png", "image/jpeg"] | None:
     return None
 
 
-def generate_room_image(prompt: str) -> bytes:
+def room_generation_configured() -> bool:
     settings = get_settings()
-    base_url = settings.minimax_base_url.rstrip("/")
-    if (
-        settings.app_env != "local"
-        or not settings.live_generation_enabled
-        or not settings.minimax_api_key.strip()
-        or base_url not in _ALLOWED_BASE_URLS
-    ):
+    return (
+        settings.app_env == "local"
+        and settings.live_generation_enabled
+        and bool(settings.minimax_api_key.strip())
+        and settings.minimax_base_url.rstrip("/") in _ALLOWED_BASE_URLS
+    )
+
+
+def generate_room_image(prompt: str) -> bytes:
+    if not room_generation_configured():
         raise ImageGenerationUnavailable("Room image generation is unavailable")
 
+    settings = get_settings()
     payload = {
         "model": "image-01",
         "prompt": prompt,
@@ -57,7 +61,7 @@ def generate_room_image(prompt: str) -> bytes:
     try:
         with (
             httpx.Client(
-                base_url=base_url,
+                base_url=settings.minimax_base_url.rstrip("/"),
                 headers=headers,
                 timeout=httpx.Timeout(45.0, connect=5.0),
                 follow_redirects=False,

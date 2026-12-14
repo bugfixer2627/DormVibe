@@ -2,7 +2,12 @@
 
 [**Open the live demo**](https://dormvibe-nine.vercel.app) · [![CI](https://github.com/bugfixer2627/DormVibe/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/bugfixer2627/DormVibe/actions/workflows/ci.yml)
 
-DormVibe helps students and other users discover their room style, explore furniture arrangements, and personalise an interactive 3D room. It began as a collaborative university hackathon concept about student accommodation and roommates. The current application focuses on room design.
+DormVibe is a collaborative AI room-personalisation project from the 2026 UNNC 30-Hour AI Hackathon. The team's vision was to help students imagine how a room could support their routines before settling into a new space.
+
+- **Second Prize** at the 2026 UNNC 30-Hour AI Hackathon. [UNNC hackathon announcement](https://www.nottingham.edu.cn/en/Science-Engineering/News/Article.aspx?id=a80aaa0e-0d11-4298-9275-d8256b2778cc&language=en-GB)
+- **Most Valuable Business Idea** at the 2026 UNNC 30-Hour AI Hackathon, confirmed by the project owner.
+
+In the full-stack app, discover your Room DNA with an optional lifestyle quiz or choose your design preferences by hand. A locally configured MiniMax instance can turn those preferences into an inspiration image. Enter your room dimensions to open an editable 3D room, with an optional starter layout and personalised furniture recommendations. You can also start from dimensions and go straight to the designer.
 
 ## Visual showcase
 
@@ -38,19 +43,42 @@ DormVibe helps students and other users discover their room style, explore furni
   <br><strong>Mobile editor</strong><br>Orbit the room and switch views on a touch screen.
 </p>
 
+### AI personalisation and Room DNA
+
+![Start designing screen with options to take a quiz, set preferences manually or skip directly to room design](docs/screenshots/entry-choice-desktop.png)
+
+*Choose an optional style quiz, enter preferences by hand, or start with room dimensions.*
+
+<table width="100%">
+  <tr>
+    <td width="50%" valign="top">
+      <img src="docs/screenshots/edit-room-dna-desktop.png" width="100%" alt="Edit Room DNA form with room atmosphere, main activity, colour palette, furniture density, lighting and budget preferences">
+      <br><strong>Editable Room DNA</strong><br>Choose the preferences that guide furniture recommendations and optional concept images.
+    </td>
+    <td width="50%" valign="top">
+      <img src="docs/screenshots/detailed-room-dna.png" width="100%" alt="Detailed questionnaire result showing the Cozy Scholar Room DNA and an MBTI-inspired style prompt">
+      <br><strong>Detailed questionnaire</strong><br>See a Room DNA result with an MBTI-inspired design prompt.
+    </td>
+  </tr>
+</table>
+
 ## Interactive demo
 
 Choose **Explore Demo** to open Cozy Dorm, Study Studio, or Creative Retreat. No account or credentials are required. Move, rotate, replace, add, remove, or lock furniture, then use undo and redo, camera presets, the shopping list, and PNG export. Edits survive a reload in the same browser. **Reset Demo** asks for confirmation and restores the selected example.
 
-The demo ships layouts and recommendation rankings precomputed by the Python implementation. The fixture generator documents the desk and seating adjustments. The full-stack app runs live composition and saves signed-in projects to an account. [Demo fixtures and storage](docs/architecture/portfolio-demo.md)
+The demo ships sample Room DNA, layouts and recommendation rankings precomputed by the Python implementation. It runs in the browser without credentials, a backend or a generation service. The full-stack app runs live composition and saves signed-in projects to an account. [Demo fixtures and storage](docs/architecture/portfolio-demo.md)
 
 ## Key features
 
-- **Room DNA and recommendations.** A lifestyle quiz derives a preference profile. The catalogue ranks furniture by cosine similarity against handcrafted style vectors.
+- **Room DNA and recommendations.** Choose a quick visual quiz, a detailed quiz with MBTI-inspired style prompts, or manual preferences. Edit and save your choices from Room DNA at any time. The catalogue ranks furniture by cosine similarity against handcrafted style vectors.
 - **Automatic room composition.** A Python solver arranges catalogue furniture in a measured room, preserving locked items and skipping pieces it cannot place.
 - **Interactive 3D editing.** Edit on desktop or mobile using pointer, touch, or keyboard controls. Bounds and lock checks constrain edits. The editor supports undo, redo, and recovery from concurrent changes.
 - **Shopping list.** Read quantities and estimated prices from the current scene and catalogue.
-- **Optional concept images.** MiniMax generates a text-to-image concept from style preferences. Reference photos stay local. Room-photo analysis and 3D reconstruction are outside the feature. Live generation is disabled by default and unavailable in the standalone demo.
+- **Optional concept images.** MiniMax generates a text-to-image concept from selected room and style preferences. The full-stack app previews reference photos locally in the browser. The concept image is a visual reference. The 3D scene is composed separately from room measurements and preferences. Live generation is disabled by default and can be explicitly enabled for registered users in local development.
+
+## Original product vision
+
+The original pitch grew out of student accommodation and roommate decisions. The design prototype asked how a room could support the way a student studies, rests or spends time with friends. The proposal explored how a room photo might eventually help estimate dimensions and start an editable layout. Automated photo analysis and reconstruction remain research ideas. The current room planner uses dimensions the user enters, with a separate text-to-image concept for inspiration.
 
 ## Architecture
 
@@ -160,11 +188,13 @@ py -3.12 -m venv apps/api/.venv
 
 Use the application defaults for local SQLite and image storage in `apps/api`. The default API origin is `http://localhost:8000/api/v1`. Optional API overrides go in `apps/api/.env` and web overrides go in `apps/web/.env`. Keep `APP_ENV=local` and `LIVE_GENERATION_ENABLED=false`, and leave provider keys blank. [API environment example](apps/api/.env.example)
 
+To try live concept generation in a local full-stack setup, set `LIVE_GENERATION_ENABLED=true`, configure `MINIMAX_API_KEY`, and use a private, randomly generated `JWT_SECRET` as described in the environment example. Restart the API, sign in with a registered account, then use **Generate from preferences** in room setup.
+
 Run `pnpm dev:api` and `pnpm dev:web` in separate terminals. Open [the local frontend](http://localhost:5173/) and use a guest session or create a local account. [Local API health](http://localhost:8000/api/v1/health)
 
 ## Testing
 
-GitHub Actions passed **117 Vitest tests, 86 pytest tests, 21 PostgreSQL integration tests, and both Chromium browser workflows**. The workflow also verifies full and production dependency audits, redacted Gitleaks scans, and Docker Compose startup and project persistence. Run the web checks from the repository root.
+GitHub Actions runs the Vitest and pytest suites, PostgreSQL integration tests, and both Chromium browser workflows. It also verifies full and production dependency audits, redacted Gitleaks scans, and Docker Compose startup and project persistence. Run the web checks from the repository root.
 
 ```sh
 pnpm -F web typecheck
@@ -176,9 +206,18 @@ node apps/web/e2e/check-artifact.mjs
 
 With the Python virtual environment active, run `python -m ruff check app tests scripts`, `python -m mypy app`, and `python -m pytest -q` from `apps/api`. The QA guide gives the exact browser, advisory, PostgreSQL, and Compose commands. [Quality assurance](docs/architecture/quality-assurance.md)
 
-## Contributions and project origin
+## Team contributions
 
-DormVibe started as a five-person university hackathon team project. Aditya Agrawal led the recorded frontend, user journey, design, and repository work. Teammates contributed backend and recommendation work, business validation, and pitch development. The project record also credits later market research and financial modelling. The subsequent repository engineering and portfolio work builds on that collaboration. [Contribution record](docs/Contribution-breakdown.md)
+DormVibe began as a collaborative university hackathon project.
+
+| Contributor | Original hackathon work |
+| --- | --- |
+| Aditya Agrawal | UI/UX design, Figma, frontend development, user journeys, repository management and user testing |
+| Anson Hwong Lee | Backend development, API integration and recommendation algorithms |
+| Miao Chuni | Product ideation, business model and pitch development |
+| All team members | Market research and financial modelling |
+
+Subsequent portfolio engineering built on the team's work through editor and persistence improvements, the browser-local demo, and reproducible verification. [Contribution record](docs/Contribution-breakdown.md)
 
 ## Limitations
 

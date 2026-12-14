@@ -3,7 +3,6 @@ import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-do
 import { ChevronDown, LogOut } from "lucide-react";
 
 import { useAuthStore } from "@/features/auth/store";
-import { useProfileStore } from "@/features/survey/store";
 import { api } from "@/shared/api";
 import { styles } from "@/shared/ui";
 import { useLangStore } from "@/store/langStore";
@@ -14,7 +13,6 @@ export function AppShell() {
   const { pathname } = useLocation();
   const user = useAuthStore((s) => s.user);
   const clearAuth = useAuthStore((s) => s.clear);
-  const clearProfile = useProfileStore((s) => s.setProfileId);
   const zh = useLangStore((s) => s.lang) === "zh";
   const toggleLang = useLangStore((s) => s.toggle);
   const menu = useRef<HTMLDetailsElement>(null);
@@ -42,7 +40,6 @@ export function AppShell() {
     const refreshToken = useAuthStore.getState().tokens?.refreshToken;
     if (refreshToken) void api.auth.logout(refreshToken).catch(() => {});
     clearAuth();
-    clearProfile(null);
     navigate("/login", { replace: true });
   }
 

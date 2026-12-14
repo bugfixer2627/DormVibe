@@ -1,4 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { useEffect, useState } from "react";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 
 import { AppShell } from "@/app/AppShell";
@@ -17,15 +18,11 @@ import { RoomDnaPage } from "@/features/room-dna/RoomDnaPage";
 import { UploadRoomPage } from "@/features/upload/UploadRoomPage";
 import { SurveyPage } from "@/features/survey/SurveyPage";
 import { demoRoutes, editorElement, shoppingElement } from "@/app/workspaceRoutes";
-import { useProfileStore } from "@/features/survey/store";
+import { useRoomProfile } from "@/features/survey/useRoomProfile";
 import { WorkspaceContext } from "@/shared/workspaceContext";
 import { workspaceDefault } from "@/shared/workspaceDefault";
 import "@/themes/store";
 
-
-const queryClient = new QueryClient({
-  defaultOptions: { queries: { retry: 1, refetchOnWindowFocus: false } },
-});
 
 function RootRedirect() {
   const user = useAuthStore((s) => s.user);
@@ -36,13 +33,25 @@ function RootRedirect() {
 }
 
 export function App() {
-  const profileId = useProfileStore((state) => state.profileId);
-  const survey = useProfileStore((state) => state.rawAnswers) as { answers?: { country?: string; origin?: string } } | null;
-  const retailRegion = survey?.answers?.country ?? survey?.answers?.origin ?? "";
+  const [queryClient] = useState(() => new QueryClient({
+    defaultOptions: { queries: { retry: 1, refetchOnWindowFocus: false } },
+  }));
+  useEffect(() => useAuthStore.subscribe((session, previous) => {
+    if (session.user?.id !== previous.user?.id) queryClient.clear();
+  }), [queryClient]);
+
   return (
     <QueryClientProvider client={queryClient}>
-      <BrowserRouter>
-        <WorkspaceContext.Provider value={{ service: workspaceDefault, profileId, retailRegion }}>
+      <BrowserRouter><FullStackRoutes /></BrowserRouter>
+    </QueryClientProvider>
+  );
+}
+
+function FullStackRoutes() {
+  const { profile, quiz } = useRoomProfile();
+  const retailRegion = quiz?.answers.country ?? quiz?.answers.origin ?? "";
+  return (
+    <WorkspaceContext.Provider value={{ service: workspaceDefault, profileId: profile?.id ?? null, retailRegion }}>
         <Routes>
           {demoRoutes}
           <Route element={<AppShell />}>
@@ -63,8 +72,6 @@ export function App() {
             <Route path="*" element={<NotFoundPage />} />
           </Route>
         </Routes>
-        </WorkspaceContext.Provider>
-      </BrowserRouter>
-    </QueryClientProvider>
+    </WorkspaceContext.Provider>
   );
 }

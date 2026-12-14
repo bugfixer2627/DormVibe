@@ -11,6 +11,8 @@ type State = {
   clear: () => void;
 };
 
+const storageKey = "dormvibe.auth";
+
 export const useAuthStore = create<State>()(
   persist(
     (set) => ({
@@ -20,6 +22,12 @@ export const useAuthStore = create<State>()(
       setTokens: (tokens) => set({ tokens }),
       clear: () => set({ user: null, tokens: null }),
     }),
-    { name: "dormvibe.auth" },
+    { name: storageKey },
   ),
 );
+
+if (typeof window !== "undefined") {
+  window.addEventListener("storage", (event) => {
+    if (event.key === storageKey && event.newValue) void useAuthStore.persist.rehydrate();
+  });
+}

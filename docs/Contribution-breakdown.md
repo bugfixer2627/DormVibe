@@ -1,12 +1,18 @@
 # Contributions
 
-DormVibe began as a university hackathon project developed by a five-person team. The role descriptions below follow the existing contribution record. Some team members were recorded by role rather than by name.
+DormVibe began as a collaborative university hackathon project. The project owner confirmed the names and roles below.
 
-| Original contribution | Recorded work |
+## Original hackathon contributions
+
+| Contributor | Recorded work |
 | --- | --- |
-| Aditya Agrawal | UI and UX design, user journeys and Figma wireframes, frontend implementation, repository management, and coordinating usability feedback. Original pages included the landing, login, profile, quiz, recommendations, Room DNA, and checkout flows. |
-| Team Member B | Backend work, API integration, and recommendation logic. |
-| Team Member C | Product ideation, business validation, business model, and pitch preparation. |
-| Later contributors | Market research and financial modelling, recorded as post-hackathon work. |
+| Aditya Agrawal | UI/UX design, Figma, frontend development, user journeys, repository management and user testing |
+| Anson Hwong Lee | Backend development, API integration and recommendation algorithms |
+| Miao Chuni | Product ideation, business model and pitch development |
+| All team members | Market research and financial modelling |
 
-The later portfolio work adds repository engineering, including the FastAPI and React room-design workflow, scene editing and concurrency checks, the browser-local demo, and reproducible QA. See [the system overview](architecture/system-overview.md) for the current implementation.
+The historical project record also describes business validation and work on the original landing, login, profile, quiz, recommendations, Room DNA and checkout flows.
+
+## Subsequent portfolio engineering
+
+The later portfolio work built on the team's collaboration through the FastAPI and React room-design workflow, scene editing and concurrency checks, the browser-local demo, and reproducible verification. [System overview](architecture/system-overview.md)

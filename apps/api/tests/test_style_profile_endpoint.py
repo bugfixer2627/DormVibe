@@ -75,3 +75,24 @@ def test_latest_profile_404_when_none(test_app_client: TestClient) -> None:
     h = auth_headers(test_app_client, email="noprofile@example.com")
     r = test_app_client.get("/api/v1/style-profiles/me/latest", headers=h)
     assert r.status_code == 404
+
+
+def test_preference_edit_stores_new_latest_with_budget_without_changing_ranking(
+    test_app_client: TestClient,
+) -> None:
+    client = test_app_client
+    headers = auth_headers(client)
+    answers = [
+        {"questionId": "vibe", "optionId": "minimal"},
+        {"questionId": "lighting", "optionId": "ambient"},
+    ]
+    first = client.post("/api/v1/style-profiles", headers=headers, json={"answers": answers})
+    assert first.status_code == 201
+    edited = [*answers, {"questionId": "budget", "optionId": "low"}]
+    second = client.post("/api/v1/style-profiles", headers=headers, json={"answers": edited})
+    assert second.status_code == 201
+    assert second.json()["id"] != first.json()["id"]
+    assert second.json()["embedding"] == first.json()["embedding"]
+    latest = client.get("/api/v1/style-profiles/me/latest", headers=headers)
+    assert latest.json()["id"] == second.json()["id"]
+    assert latest.json()["sourceAnswers"] == edited

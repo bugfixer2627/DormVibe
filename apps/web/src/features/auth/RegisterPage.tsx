@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from "react";
-import { Link, Navigate, useNavigate } from "react-router-dom";
+import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
 
 import { api, ApiError } from "@/shared/api";
 import { styles } from "@/shared/ui";
@@ -9,6 +9,8 @@ import { useAuthStore } from "./store";
 
 export function RegisterPage() {
   const nav = useNavigate();
+  const { state } = useLocation();
+  const from = (state as { from?: string } | null)?.from;
   const user = useAuthStore((s) => s.user);
   const setSession = useAuthStore((s) => s.setSession);
   const lang = useLangStore((s) => s.lang);
@@ -71,7 +73,7 @@ export function RegisterPage() {
       const r = await api.auth.register(email, password, displayName);
       enteredHere.current = true;
       setSession(r.user, r.tokens);
-      nav("/onboarding", { replace: true });
+      nav(from ?? "/onboarding", { replace: true });
     } catch (err) {
       if (err instanceof ApiError && err.status === 409) {
         setError(lang === "zh" ? "该邮箱已注册，请登录。" : "This email is registered. Sign in to continue.");
@@ -92,7 +94,7 @@ export function RegisterPage() {
       const r = await api.auth.guest();
       enteredHere.current = true;
       setSession(r.user, r.tokens);
-      nav("/dashboard", { replace: true });
+      nav(from ?? "/onboarding", { replace: true });
     } catch {
       setError(lang === "zh" ? "无法启动访客会话。请重试。" : "Could not start a guest session. Try again.");
     } finally {
@@ -255,7 +257,7 @@ export function RegisterPage() {
 
             <div className="dvBottom">
               {t.hasAccount}{" "}
-              <Link to="/login" style={{ color: "var(--c-accent)", textDecoration: "none", fontWeight: 900 }}>
+              <Link to="/login" state={state} style={{ color: "var(--c-accent)", textDecoration: "none", fontWeight: 900 }}>
                 {t.signIn}
               </Link>
             </div>
